@@ -234,8 +234,8 @@ export function CompactOperationsPanel({
                 className="flex w-full flex-col gap-1 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[#1E2329]"
               >
                 {/* Línea 1: Tipo + Estado + Cantidad USDT + Total Bs */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1">
                     <span
                       className={cn(
                         "rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold",
@@ -260,12 +260,13 @@ export function CompactOperationsPanel({
                     </span>
                   </div>
 
-                  <div className="text-right font-mono tabular-nums">
+                  <div className="flex shrink-0 flex-col items-end font-mono tabular-nums sm:flex-row sm:items-baseline sm:gap-1.5">
                     <span className="text-xs font-extrabold text-slate-900 dark:text-[#EAECEF]">
                       {formatBinanceAppOrderUsdt(order)}
                     </span>
-                    <span className="ml-1.5 text-[11px] font-bold text-slate-500 dark:text-[#848E9C]">
-                      · {formatVesAmount(order.totalPriceVes)}
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-[#848E9C]">
+                      <span className="hidden sm:inline">· </span>
+                      {formatVesAmount(order.totalPriceVes)}
                     </span>
                   </div>
                 </div>
@@ -302,11 +303,11 @@ export function CompactOperationsPanel({
       {/* Modal de Detalle Íntegro de Orden */}
       {selectedOrder && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs dark:bg-black/70"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0 backdrop-blur-xs dark:bg-black/70 sm:items-center sm:p-4"
           onClick={() => setSelectedOrder(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20]"
+            className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 pb-safe shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20] sm:rounded-2xl sm:pb-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2B3139]">

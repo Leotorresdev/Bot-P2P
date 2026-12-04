@@ -138,7 +138,12 @@ export function BrechaAlertsControl() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-40 mt-2 w-[320px] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20] sm:w-[350px]">
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs dark:bg-black/65 sm:hidden"
+            onClick={() => setIsOpen(false)}
+          />
+          <div className="fixed inset-x-3 bottom-20 z-50 max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20] sm:absolute sm:inset-auto sm:right-0 sm:z-40 sm:mt-2 sm:max-h-none sm:w-[350px] sm:overflow-visible">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-[#2B3139]">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-emerald-600 dark:text-[#FCD535]" />
@@ -336,6 +341,7 @@ export function BrechaAlertsControl() {
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );

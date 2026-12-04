@@ -234,29 +234,34 @@ export function ShiftControlPanel({
       {/* BARRA PRINCIPAL DE CONTROL DE JORNADA (INICIAR / CERRAR / MIS CIERRES DE HOY) */}
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-xs transition-all",
+          "flex flex-col gap-2.5 rounded-2xl border p-3 shadow-xs transition-all sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3",
           activeShift
             ? "border-emerald-300/90 bg-gradient-to-r from-emerald-50/90 via-white to-white dark:border-[#0ECB81]/40 dark:from-[#0ECB81]/10 dark:via-[#181A20] dark:to-[#181A20]"
             : "border-slate-200/90 bg-white dark:border-[#2B3139] dark:bg-[#181A20]"
         )}
       >
         {/* Izquierda: Estado de Jornada (En Curso vs Cerrado) */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
           {activeShift ? (
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900 dark:border-[#0ECB81]/50 dark:bg-[#0ECB81]/20 dark:text-[#0ECB81]">
-                <span className="h-2 w-2 animate-ping rounded-full bg-emerald-600 dark:bg-[#0ECB81]" />
-                <span>EN CURSO · JORNADA #{activeShift.shiftNumber}</span>
-              </span>
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 dark:border-[#0ECB81]/50 dark:bg-[#0ECB81]/20 dark:text-[#0ECB81] sm:px-3 sm:text-xs">
+                  <span className="h-2 w-2 animate-ping rounded-full bg-emerald-600 dark:bg-[#0ECB81]" />
+                  <span>EN CURSO · JORNADA #{activeShift.shiftNumber}</span>
+                </span>
+                <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs font-extrabold tabular-nums text-slate-800 dark:bg-[#0B0E11] dark:text-[#0ECB81] sm:hidden">
+                  {formatElapsedDuration(activeShift.shiftStartTimeMs, nowMs)}
+                </span>
+              </div>
               <div className="flex flex-col">
-                <span className="text-xs font-extrabold text-slate-900 dark:text-[#EAECEF]">
-                  Jornada activa desde{" "}
+                <span className="text-[11px] font-extrabold text-slate-900 dark:text-[#EAECEF] sm:text-xs">
+                  Desde{" "}
                   <span className="font-mono text-emerald-700 dark:text-[#0ECB81]">
                     {activeShift.dateLabelVet} · {activeShift.startTimeVetLabel}
                   </span>{" "}
                   (VET)
                 </span>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-[#848E9C]">
+                <span className="hidden text-[11px] font-medium text-slate-500 dark:text-[#848E9C] sm:inline">
                   Tiempo transcurrido:{" "}
                   <strong className="font-mono tabular-nums text-slate-700 dark:text-[#EAECEF]">
                     {formatElapsedDuration(activeShift.shiftStartTimeMs, nowMs)}
@@ -272,16 +277,23 @@ export function ShiftControlPanel({
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-900 dark:border-[#FCD535]/40 dark:bg-[#FCD535]/15 dark:text-[#FCD535]">
-                <span className="h-2 w-2 rounded-full bg-amber-500 dark:bg-[#FCD535]" />
-                <span>CERRADO / EN ESPERA</span>
-              </span>
-              <div className="flex flex-col">
-                <span className="text-xs font-extrabold text-slate-900 dark:text-[#EAECEF]">
-                  Panel en 0.00 · Listo para iniciar Jornada #{nextShiftNumber}
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-900 dark:border-[#FCD535]/40 dark:bg-[#FCD535]/15 dark:text-[#FCD535] sm:px-3 sm:text-xs">
+                  <span className="h-2 w-2 rounded-full bg-amber-500 dark:bg-[#FCD535]" />
+                  <span>CERRADO / EN ESPERA</span>
                 </span>
-                <span className="text-[11px] font-medium text-slate-500 dark:text-[#848E9C]">
+                {isWorkerBarOnly && (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#848E9C] sm:hidden">
+                    Cierres: <strong className="font-mono text-emerald-700 dark:text-[#0ECB81]">{todayShifts.length}</strong>
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[11px] font-extrabold text-slate-900 dark:text-[#EAECEF] sm:text-xs">
+                  Panel en 0.00 · Listo para Jornada #{nextShiftNumber}
+                </span>
+                <span className="hidden text-[11px] font-medium text-slate-500 dark:text-[#848E9C] sm:inline">
                   Presiona «Iniciar Jornada» para iniciar desde cero. Solo se
                   cierra cuando pulses «Cerrar Jornada».
                 </span>
@@ -291,28 +303,28 @@ export function ShiftControlPanel({
         </div>
 
         {/* Derecha: Botones "Iniciar Jornada", "Cerrar Jornada" y "Mis Cierres de Hoy" */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {/* 1. Botón Iniciar Jornada */}
           <button
             type="button"
             onClick={() => void handleStartShift()}
             disabled={Boolean(activeShift) || startShiftMutation.isPending}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-xs transition-all",
+              "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-extrabold shadow-xs transition-all sm:px-3.5 sm:py-2",
               activeShift
                 ? "cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#848E9C]/60"
                 : "bg-emerald-600 text-white hover:bg-emerald-500 active:scale-[0.98] dark:bg-[#0ECB81] dark:text-[#0B0E11] dark:hover:bg-[#0ECB81]/90"
             )}
           >
             {startShiftMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
             ) : (
-              <Play className="h-3.5 w-3.5 fill-current" />
+              <Play className="h-3.5 w-3.5 shrink-0 fill-current" />
             )}
-            <span>
+            <span className="truncate">
               {activeShift
-                ? `Jornada #${activeShift.shiftNumber} Activa`
-                : `Iniciar Jornada #${nextShiftNumber}`}
+                ? `Activa #${activeShift.shiftNumber}`
+                : `Iniciar #${nextShiftNumber}`}
             </span>
           </button>
 
@@ -322,18 +334,18 @@ export function ShiftControlPanel({
             onClick={() => void handleCloseShift()}
             disabled={!activeShift || closeShiftMutation.isPending}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-xs transition-all",
+              "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-extrabold shadow-xs transition-all sm:px-3.5 sm:py-2",
               !activeShift
                 ? "cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#848E9C]/60"
                 : "bg-rose-600 text-white hover:bg-rose-500 active:scale-[0.98] dark:bg-[#F6465D] dark:text-white dark:hover:bg-[#F6465D]/90"
             )}
           >
             {closeShiftMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
             ) : (
-              <Square className="h-3.5 w-3.5 fill-current" />
+              <Square className="h-3.5 w-3.5 shrink-0 fill-current" />
             )}
-            <span>Cerrar Jornada</span>
+            <span className="truncate">Cerrar Jornada</span>
           </button>
 
           {/* 3. En Resultados: Botón Desplegable "Mis Cierres de Hoy" | En Gráficas: Indicador de turnos cerrados */}
@@ -342,7 +354,7 @@ export function ShiftControlPanel({
               type="button"
               onClick={() => setIsClosuresDrawerOpen((prev) => !prev)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all",
+                "col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all sm:col-span-1",
                 isClosuresDrawerOpen
                   ? "border-slate-900 bg-slate-900 text-white dark:border-[#FCD535] dark:bg-[#FCD535] dark:text-[#0B0E11]"
                   : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:hover:border-[#FCD535]/50"
@@ -367,7 +379,7 @@ export function ShiftControlPanel({
               )}
             </button>
           ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#848E9C]">
+            <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#848E9C] sm:inline-flex">
               <History className="h-3.5 w-3.5 text-emerald-600 dark:text-[#FCD535]" />
               <span>Cierres hoy:</span>
               <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-emerald-800 dark:bg-[#0ECB81]/20 dark:text-[#0ECB81]">
@@ -481,7 +493,7 @@ export function ShiftControlPanel({
                       </div>
 
                       {/* Acciones: Ver Órdenes + Descargar Excel / PDF / CSV de la Jornada */}
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="grid w-full grid-cols-4 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                         <button
                           type="button"
                           onClick={() =>
@@ -489,7 +501,7 @@ export function ShiftControlPanel({
                               isOrdersExpanded ? null : shift.id
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 dark:border-[#2B3139] dark:bg-[#0B0E11] dark:text-[#EAECEF]"
+                          className="col-span-4 inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 dark:border-[#2B3139] dark:bg-[#0B0E11] dark:text-[#EAECEF] sm:col-span-1 sm:py-1"
                         >
                           <span>
                             {isOrdersExpanded
@@ -509,7 +521,7 @@ export function ShiftControlPanel({
                             void handleDownloadShiftFile(shift, "xlsx")
                           }
                           disabled={downloadingId !== null}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 disabled:opacity-60 dark:bg-[#FCD535] dark:text-[#0B0E11]"
+                          className="col-span-2 inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-500 disabled:opacity-60 dark:bg-[#FCD535] dark:text-[#0B0E11] sm:col-span-1 sm:py-1"
                         >
                           <FileSpreadsheet className="h-3 w-3" />
                           <span>Excel</span>
@@ -521,7 +533,7 @@ export function ShiftControlPanel({
                             void handleDownloadShiftFile(shift, "pdf")
                           }
                           disabled={downloadingId !== null}
-                          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-[#0B0E11] dark:text-[#EAECEF]"
+                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-[#0B0E11] dark:text-[#EAECEF] sm:py-1"
                         >
                           <FileText className="h-3 w-3" />
                           <span>PDF</span>
@@ -533,7 +545,7 @@ export function ShiftControlPanel({
                             void handleDownloadShiftFile(shift, "csv")
                           }
                           disabled={downloadingId !== null}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#848E9C]"
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#848E9C] sm:py-1"
                         >
                           <Download className="h-3 w-3" />
                           <span>CSV</span>
@@ -632,16 +644,81 @@ export function ShiftControlPanel({
                       </div>
                     </div>
 
-                    {/* Tabla Expandible con el Listado Exacto de Órdenes de esa Jornada */}
+                    {/* Listado Expandible de Órdenes: Tarjetas en móvil, Tabla en desktop */}
                     {isOrdersExpanded && (
-                      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-[#2B3139] dark:bg-[#0B0E11]">
+                      <div className="rounded-xl border border-slate-200 bg-white dark:border-[#2B3139] dark:bg-[#0B0E11]">
                         {shift.orders.length === 0 ? (
                           <p className="p-4 text-center text-xs text-slate-500 dark:text-[#848E9C]">
                             Esta jornada se cerró sin órdenes registradas en ese
                             intervalo de tiempo.
                           </p>
                         ) : (
-                          <table className="w-full text-left text-[11px]">
+                          <>
+                            {/* Vista móvil: tarjetas limpias */}
+                            <div className="divide-y divide-slate-100 dark:divide-[#2B3139] md:hidden">
+                              {shift.orders.map((order) => {
+                                const typeStyle = getTradeTypeBadgeStyle(
+                                  order.tradeType
+                                );
+                                const statusStyle = getStatusCategoryBadgeStyle(
+                                  order.statusCategory
+                                );
+                                return (
+                                  <div
+                                    key={order.orderNumber}
+                                    className="flex flex-col gap-1.5 p-3 text-xs"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5">
+                                        <span
+                                          className={cn(
+                                            "rounded border px-1.5 py-0.5 text-[10px] font-extrabold",
+                                            typeStyle.badgeClass
+                                          )}
+                                        >
+                                          {typeStyle.label}
+                                        </span>
+                                        <span
+                                          className={cn(
+                                            "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold",
+                                            statusStyle.badgeClass
+                                          )}
+                                        >
+                                          <span
+                                            className={cn(
+                                              "h-1.5 w-1.5 rounded-full",
+                                              statusStyle.dotClass
+                                            )}
+                                          />
+                                          {order.statusLabel}
+                                        </span>
+                                      </div>
+                                      <span className="font-mono text-xs font-extrabold tabular-nums text-slate-900 dark:text-[#EAECEF]">
+                                        {formatBinanceAppOrderUsdt(order)}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                                      <span className="truncate font-semibold text-slate-700 dark:text-[#EAECEF]">
+                                        {order.payMethodName} · {order.counterPartNickName}
+                                      </span>
+                                      <span className="shrink-0 font-mono font-extrabold tabular-nums text-slate-900 dark:text-[#FCD535]">
+                                        {formatVesAmount(order.totalPriceVes)}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-slate-500 dark:text-[#848E9C]">
+                                      <span>{order.timeVetLabel}</span>
+                                      <span>
+                                        @ {formatDecimalWithCommas(order.unitPriceVes)} Bs
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+
+                            {/* Vista desktop: tabla completa */}
+                            <div className="hidden overflow-x-auto md:block">
+                              <table className="w-full text-left text-[11px]">
                             <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-extrabold uppercase text-slate-600 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#848E9C]">
                               <tr>
                                 <th className="px-3 py-2">Fecha / Hora VET</th>
@@ -729,8 +806,10 @@ export function ShiftControlPanel({
                                   </tr>
                                 );
                               })}
-                            </tbody>
-                          </table>
+                              </tbody>
+                              </table>
+                            </div>
+                          </>
                         )}
                       </div>
                     )}

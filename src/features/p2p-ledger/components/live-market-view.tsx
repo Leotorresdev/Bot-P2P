@@ -248,50 +248,50 @@ export function LiveMarketView({
         </div>
 
         {/* DERECHA: Monitor de Brechas en Vivo (7 Bancos Venezuela) */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-colors dark:border-[#2B3139] dark:bg-[#181A20] lg:col-span-6">
-          <div className="flex flex-col gap-3 border-b border-slate-100 pb-3.5 dark:border-[#2B3139]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs transition-colors dark:border-[#2B3139] dark:bg-[#181A20] sm:p-4 lg:col-span-6">
+          <div className="flex flex-col gap-2.5 border-b border-slate-100 pb-3 dark:border-[#2B3139] sm:gap-3 sm:pb-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-[#FCD535]/10 dark:text-[#FCD535]">
                   <Building2 className="h-4 w-4" />
                 </div>
-                <div>
-                  <h2 className="text-xs font-extrabold text-slate-900 dark:text-[#EAECEF]">
-                    Brechas en Vivo por Banco (Merchant Verificado)
+                <div className="min-w-0">
+                  <h2 className="truncate text-xs font-extrabold text-slate-900 dark:text-[#EAECEF]">
+                    Brechas en Vivo (7 Bancos)
                   </h2>
-                  <p className="text-[10px] text-slate-500 dark:text-[#848E9C]">
-                    Clic en un banco para ver su gráfica cada 5 min (-4:00 UTC)
+                  <p className="truncate text-[10px] text-slate-500 dark:text-[#848E9C]">
+                    Toca un banco para ver su gráfica 5m
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <BrechaAlertsControl />
                 <button
                   type="button"
                   onClick={() => void banksQuery.refetch()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[10px] font-bold text-slate-700 transition-colors hover:bg-slate-100 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:hover:border-[#FCD535]/50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] font-bold text-slate-700 transition-colors hover:bg-slate-100 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:hover:border-[#FCD535]/50 sm:px-3"
                   title="Actualizar cotizaciones Binance C2C"
                 >
                   <RefreshCw
                     className={cn(
-                      "h-3 w-3",
+                      "h-3.5 w-3.5 sm:h-3 sm:w-3",
                       banksQuery.isFetching &&
                         "animate-spin text-emerald-600 dark:text-[#FCD535]"
                     )}
                   />
-                  <span>Actualizar Vivo</span>
+                  <span className="hidden sm:inline">Actualizar Vivo</span>
                 </button>
               </div>
             </div>
 
             {/* Filtros de Monto: Venta en VERDE, Compra en ROJO + Sugeridos 20k/50k/100k */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-2 dark:border-[#2B3139] dark:bg-[#0B0E11]/60">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50/60 p-2 dark:border-[#2B3139] dark:bg-[#0B0E11]/60 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
                 {/* Input VENTA (VERDE) */}
-                <label className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50/80 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-800 shadow-2xs transition-colors focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/30 dark:border-[#0ECB81]/50 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81]">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-[#0ECB81]" />
-                  <span>Venta Bs:</span>
+                <label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50/80 px-2 py-1.5 text-[11px] font-extrabold text-emerald-800 shadow-2xs transition-colors focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/30 dark:border-[#0ECB81]/50 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81] sm:px-2.5">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-[#0ECB81] sm:h-2 sm:w-2" />
+                  <span className="shrink-0">V:</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -299,14 +299,14 @@ export function LiveMarketView({
                     onChange={(e) => handleSellTextChange(e.target.value)}
                     onBlur={handleSellBlur}
                     placeholder="100000"
-                    className="w-20 bg-transparent font-mono text-xs font-extrabold tabular-nums text-emerald-950 placeholder:text-emerald-400 focus:outline-none dark:text-[#EAECEF]"
+                    className="w-full min-w-0 bg-transparent font-mono text-xs font-extrabold tabular-nums text-emerald-950 placeholder:text-emerald-400 focus:outline-none dark:text-[#EAECEF] sm:w-20"
                   />
                 </label>
 
                 {/* Input COMPRA (ROJO) */}
-                <label className="flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50/80 px-2.5 py-1.5 text-[11px] font-extrabold text-rose-800 shadow-2xs transition-colors focus-within:border-rose-500 focus-within:ring-1 focus-within:ring-rose-500/30 dark:border-[#F6465D]/50 dark:bg-[#F6465D]/15 dark:text-[#F6465D]">
-                  <span className="h-2 w-2 rounded-full bg-rose-500 dark:bg-[#F6465D]" />
-                  <span>Compra Bs:</span>
+                <label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50/80 px-2 py-1.5 text-[11px] font-extrabold text-rose-800 shadow-2xs transition-colors focus-within:border-rose-500 focus-within:ring-1 focus-within:ring-rose-500/30 dark:border-[#F6465D]/50 dark:bg-[#F6465D]/15 dark:text-[#F6465D] sm:px-2.5">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500 dark:bg-[#F6465D] sm:h-2 sm:w-2" />
+                  <span className="shrink-0">C:</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -314,15 +314,15 @@ export function LiveMarketView({
                     onChange={(e) => handleBuyTextChange(e.target.value)}
                     onBlur={handleBuyBlur}
                     placeholder="100000"
-                    className="w-20 bg-transparent font-mono text-xs font-extrabold tabular-nums text-rose-950 placeholder:text-rose-400 focus:outline-none dark:text-[#EAECEF]"
+                    className="w-full min-w-0 bg-transparent font-mono text-xs font-extrabold tabular-nums text-rose-950 placeholder:text-rose-400 focus:outline-none dark:text-[#EAECEF] sm:w-20"
                   />
                 </label>
               </div>
 
               {/* Montos sugeridos rápidos */}
-              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-[#2B3139] dark:bg-[#1E2329]">
-                <span className="px-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#848E9C]">
-                  Monto:
+              <div className="grid grid-cols-4 items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-[#2B3139] dark:bg-[#1E2329] sm:flex">
+                <span className="px-1.5 text-center text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#848E9C] sm:text-left">
+                  Bs:
                 </span>
                 {SUGGESTED_AMOUNTS.map((preset) => {
                   const isActive =
@@ -334,7 +334,7 @@ export function LiveMarketView({
                       type="button"
                       onClick={() => handleApplySuggested(preset.value)}
                       className={cn(
-                        "rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums transition-all",
+                        "rounded-md px-2 py-1 font-mono text-[10px] font-bold tabular-nums transition-all sm:py-0.5",
                         isActive
                           ? "bg-slate-900 text-white shadow-xs dark:bg-[#FCD535] dark:text-[#0B0E11]"
                           : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#848E9C] dark:hover:bg-[#2B3139] dark:hover:text-[#EAECEF]"
@@ -348,19 +348,19 @@ export function LiveMarketView({
             </div>
           </div>
 
-        {/* Grid compacto de 7 Bancos (cabe completo sin scroll) */}
-        <div className="pt-3">
+        {/* Grid compacto de 7 Bancos (2 columnas en móvil, 3 en xl) */}
+        <div className="pt-2.5 sm:pt-3">
           {banksQuery.isLoading ? (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
               {Array.from({ length: 7 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-32 animate-pulse rounded-xl bg-slate-100 dark:bg-[#1E2329]"
+                  className="h-28 animate-pulse rounded-xl bg-slate-100 dark:bg-[#1E2329] sm:h-32"
                 />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 xl:grid-cols-3">
               {banks.map((bank) => {
                 const isActiveBank = effectiveSelectedBank === bank.bankName;
                 const theme =
@@ -410,7 +410,7 @@ export function LiveMarketView({
                       </div>
                       <span
                         className={cn(
-                          "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold dark:bg-[#0B0E11]/70 dark:text-[#EAECEF]",
+                          "inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[9px] font-bold dark:bg-[#0B0E11]/70 dark:text-[#EAECEF] sm:px-1.5",
                           theme.lightBadgeBg,
                           theme.lightBadgeText
                         )}
@@ -423,7 +423,9 @@ export function LiveMarketView({
                               : "bg-amber-400 dark:bg-[#FCD535]"
                           )}
                         />
-                        <span>{bank.isLiveApi ? "Vivo" : "Base"}</span>
+                        <span className="hidden sm:inline">
+                          {bank.isLiveApi ? "Vivo" : "Base"}
+                        </span>
                       </span>
                     </div>
 
@@ -431,7 +433,7 @@ export function LiveMarketView({
                     <div className="flex flex-wrap items-baseline justify-between gap-1">
                       <span
                         className={cn(
-                          "font-mono text-base font-extrabold tracking-tight tabular-nums",
+                          "font-mono text-sm font-extrabold tracking-tight tabular-nums sm:text-base",
                           brechaFormatted.isPositive
                             ? "text-slate-900 dark:text-[#EAECEF]"
                             : "text-rose-700 dark:text-[#F6465D]"
@@ -441,7 +443,7 @@ export function LiveMarketView({
                       </span>
                       <span
                         className={cn(
-                          "rounded border px-1 py-0.5 font-mono text-[10px] font-extrabold tabular-nums",
+                          "rounded border px-1 py-0.5 font-mono text-[9px] font-extrabold tabular-nums sm:text-[10px]",
                           spreadFormatted.isPositive
                             ? "border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-[#0ECB81]/30 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81]"
                             : "border-rose-300 bg-rose-100 text-rose-800 dark:border-[#F6465D]/30 dark:bg-[#F6465D]/15 dark:text-[#F6465D]"
@@ -452,27 +454,27 @@ export function LiveMarketView({
                     </div>
 
                     {/* Fila 3: Venta (Verde) y Compra (Rojo) compactos */}
-                    <div className="flex flex-col gap-1 rounded-lg border border-black/5 bg-white/80 px-2 py-1.5 text-[10px] dark:border-[#2B3139] dark:bg-[#181A20]">
+                    <div className="flex flex-col gap-1 rounded-lg border border-black/5 bg-white/80 px-2 py-1 text-[10px] dark:border-[#2B3139] dark:bg-[#181A20] sm:py-1.5">
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-extrabold text-emerald-700 dark:text-[#0ECB81]">
-                          Venta:
+                          V:
                         </span>
-                        <span className="font-mono font-extrabold tabular-nums text-slate-900 dark:text-[#EAECEF]">
-                          {formatDecimalWithCommas(bank.sellRate2nd)} Bs
+                        <span className="truncate font-mono font-extrabold tabular-nums text-slate-900 dark:text-[#EAECEF]">
+                          {formatDecimalWithCommas(bank.sellRate2nd)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-1 border-t border-black/5 pt-1 dark:border-[#2B3139]">
                         <span className="font-extrabold text-rose-700 dark:text-[#F6465D]">
-                          Compra:
+                          C:
                         </span>
-                        <span className="font-mono font-extrabold tabular-nums text-slate-900 dark:text-[#EAECEF]">
-                          {formatDecimalWithCommas(bank.buyRate2nd)} Bs
+                        <span className="truncate font-mono font-extrabold tabular-nums text-slate-900 dark:text-[#EAECEF]">
+                          {formatDecimalWithCommas(bank.buyRate2nd)}
                         </span>
                       </div>
                     </div>
 
                     {/* Fila 4: Footer */}
-                    <div className="flex items-center justify-between gap-1 text-[9px] font-semibold text-slate-500 dark:text-[#848E9C]">
+                    <div className="hidden items-center justify-between gap-1 text-[9px] font-semibold text-slate-500 dark:text-[#848E9C] sm:flex">
                       <span className="truncate font-mono tabular-nums">
                         {bank.merchantSellNick || "Merchant"}
                       </span>

@@ -285,12 +285,12 @@ export function SecurityAndClosingsView() {
                           </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                           <button
                             type="button"
                             onClick={handleTestConnection}
                             disabled={isBusy}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60 dark:border-[#0ECB81]/30 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81] dark:hover:bg-[#0ECB81]/25"
+                            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60 dark:border-[#0ECB81]/30 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81] dark:hover:bg-[#0ECB81]/25 sm:col-span-1"
                           >
                             {testBinanceMutation.isPending ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -309,10 +309,10 @@ export function SecurityAndClosingsView() {
                               );
                             }}
                             disabled={isBusy}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#EAECEF] dark:hover:bg-[#2B3139]"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#EAECEF] dark:hover:bg-[#2B3139]"
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
-                            {isFormOpen ? "Ocultar Formulario" : "Cambiar Claves"}
+                            {isFormOpen ? "Ocultar" : "Cambiar Claves"}
                           </button>
 
                           <button
@@ -323,10 +323,10 @@ export function SecurityAndClosingsView() {
                               setConfirmUnlinkOpen((prev) => !prev);
                             }}
                             disabled={isBusy}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 dark:border-[#F6465D]/35 dark:bg-[#F6465D]/12 dark:text-[#F6465D] dark:hover:bg-[#F6465D]/20"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 dark:border-[#F6465D]/35 dark:bg-[#F6465D]/12 dark:text-[#F6465D] dark:hover:bg-[#F6465D]/20"
                           >
                             <Unlink className="h-3.5 w-3.5" />
-                            Desvincular cuenta
+                            Desvincular
                           </button>
                         </div>
                       </div>

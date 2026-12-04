@@ -156,9 +156,21 @@ export function TradingViewP2PChart({
     "SPREAD"
   );
   const [isExpanded, setIsExpanded] = React.useState(false);
+  const [isMobileViewport, setIsMobileViewport] = React.useState(false);
   const [hoverReadout, setHoverReadout] = React.useState<HoverReadout | null>(
     null
   );
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const responsiveHeight = isMobileViewport ? Math.min(height, 265) : height;
 
   const chartContainerRef = React.useRef<HTMLDivElement>(null);
   const chartInstanceRef = React.useRef<IChartApi | null>(null);
@@ -230,7 +242,11 @@ export function TradingViewP2PChart({
     fittedContextRef.current = null;
 
     const container = chartContainerRef.current;
-    const canvasHeight = isExpanded ? 460 : height;
+    const canvasHeight = isExpanded
+      ? isMobileViewport
+        ? 380
+        : 460
+      : responsiveHeight;
 
     const chart = createChart(container, {
       width: container.clientWidth,
@@ -468,7 +484,11 @@ export function TradingViewP2PChart({
       const { width } = entries[0].contentRect;
       chartInstanceRef.current.applyOptions({
         width,
-        height: isExpanded ? 460 : height,
+        height: isExpanded
+          ? isMobileViewport
+            ? 380
+            : 460
+          : responsiveHeight,
       });
     });
 
@@ -482,7 +502,7 @@ export function TradingViewP2PChart({
         chartInstanceRef.current = null;
       }
     };
-  }, [chartMode, height, isExpanded, isDark]);
+  }, [chartMode, responsiveHeight, isMobileViewport, isExpanded, isDark]);
 
   const applySmartViewport = React.useCallback(
     (pointCount: number, mode: "SPREAD" | "CANDLES", fitAll: boolean) => {
@@ -604,49 +624,51 @@ export function TradingViewP2PChart({
   return (
     <div className="flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-colors dark:border-[#2B3139] dark:bg-[#181A20]">
       {/* Barra Superior de Cotización y Controles */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-slate-50/75 px-4 py-3 dark:border-[#2B3139] dark:bg-[#1E2329] sm:px-5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-2 w-2 animate-pulse rounded-full bg-emerald-500 dark:bg-[#0ECB81]" />
-            <span className="font-display text-sm font-extrabold tracking-tight text-slate-900 dark:text-[#EAECEF]">
+      <div className="flex flex-col gap-2 border-b border-slate-100 bg-slate-50/75 px-3 py-2.5 dark:border-[#2B3139] dark:bg-[#1E2329] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5 sm:px-5 sm:py-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-500 dark:bg-[#0ECB81]" />
+            <span className="truncate font-display text-sm font-extrabold tracking-tight text-slate-900 dark:text-[#EAECEF]">
               {effectiveBank}
             </span>
-            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-700 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#FCD535]">
-              5 min · VET
+            <span className="shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-extrabold text-slate-700 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#FCD535] sm:px-2">
+              5m · VET
             </span>
           </div>
 
-          {rangeStats && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums",
-                deltaPositive
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81]"
-                  : "bg-rose-50 text-rose-700 dark:bg-[#F6465D]/15 dark:text-[#F6465D]"
-              )}
-              title={`Variación de tasa en ${timeframeLabel}`}
-            >
-              {deltaPositive ? (
-                <TrendingUp className="h-3 w-3" />
-              ) : (
-                <TrendingDown className="h-3 w-3" />
-              )}
-              <span>
-                {deltaPositive ? "+" : ""}
-                {rangeStats.deltaPct.toFixed(2)}% ({timeframeLabel})
+          <div className="flex shrink-0 items-center gap-1.5">
+            {rangeStats && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums",
+                  deltaPositive
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81]"
+                    : "bg-rose-50 text-rose-700 dark:bg-[#F6465D]/15 dark:text-[#F6465D]"
+                )}
+                title={`Variación de tasa en ${timeframeLabel}`}
+              >
+                {deltaPositive ? (
+                  <TrendingUp className="h-3 w-3" />
+                ) : (
+                  <TrendingDown className="h-3 w-3" />
+                )}
+                <span>
+                  {deltaPositive ? "+" : ""}
+                  {rangeStats.deltaPct.toFixed(2)}%
+                </span>
               </span>
-            </span>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Selector de Tipo de Gráfica + Ventana Horaria + Ajustar + Expandir */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center justify-between gap-1.5 sm:justify-end">
           <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs dark:border-[#2B3139] dark:bg-[#0B0E11]">
             <button
               type="button"
               onClick={() => setChartMode("SPREAD")}
               className={cn(
-                "flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-all",
+                "flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-all sm:px-2.5",
                 chartMode === "SPREAD"
                   ? "bg-slate-900 text-white shadow-xs dark:bg-[#FCD535] dark:text-[#0B0E11]"
                   : "text-slate-600 hover:text-slate-900 dark:text-[#848E9C] dark:hover:text-[#EAECEF]"
@@ -654,13 +676,13 @@ export function TradingViewP2PChart({
               title="Vista suave Compra vs Venta cada 5 minutos (recomendada)"
             >
               <Activity className="h-3 w-3" />
-              <span>Curva 5m</span>
+              <span>Curva</span>
             </button>
             <button
               type="button"
               onClick={() => setChartMode("CANDLES")}
               className={cn(
-                "flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold transition-all",
+                "flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-all sm:px-2.5",
                 chartMode === "CANDLES"
                   ? "bg-slate-900 text-white shadow-xs dark:bg-[#FCD535] dark:text-[#0B0E11]"
                   : "text-slate-600 hover:text-slate-900 dark:text-[#848E9C] dark:hover:text-[#EAECEF]"
@@ -668,83 +690,93 @@ export function TradingViewP2PChart({
               title="Ver Velas Japonesas cada 5 minutos con Media Móvil de 30m"
             >
               <Layers className="h-3 w-3" />
-              <span>Velas 5m</span>
+              <span>Velas</span>
             </button>
           </div>
 
-          <div
-            className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs dark:border-[#2B3139] dark:bg-[#0B0E11]"
-            title="Ventana de historial en bloques de 5 minutos"
-          >
-            {(
-              [
-                { id: "24H", label: "6H" },
-                { id: "72H", label: "12H" },
-                { id: "7D", label: "24H" },
-              ] as const
-            ).map((tf) => (
-              <button
-                key={tf.id}
-                type="button"
-                onClick={() => setTimeframe(tf.id)}
-                className={cn(
-                  "cursor-pointer rounded-md px-2 py-1 text-[10px] font-extrabold transition-all",
-                  timeframe === tf.id
-                    ? "bg-slate-100 text-slate-900 shadow-2xs dark:bg-[#1E2329] dark:text-[#FCD535]"
-                    : "text-slate-500 hover:text-slate-800 dark:text-[#848E9C] dark:hover:text-[#EAECEF]"
-                )}
-              >
-                {tf.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-1">
+            <div
+              className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs dark:border-[#2B3139] dark:bg-[#0B0E11]"
+              title="Ventana de historial en bloques de 5 minutos"
+            >
+              {(
+                [
+                  { id: "24H", label: "6H" },
+                  { id: "72H", label: "12H" },
+                  { id: "7D", label: "24H" },
+                ] as const
+              ).map((tf) => (
+                <button
+                  key={tf.id}
+                  type="button"
+                  onClick={() => setTimeframe(tf.id)}
+                  className={cn(
+                    "cursor-pointer rounded-md px-2 py-1 text-[10px] font-extrabold transition-all",
+                    timeframe === tf.id
+                      ? "bg-slate-100 text-slate-900 shadow-2xs dark:bg-[#1E2329] dark:text-[#FCD535]"
+                      : "text-slate-500 hover:text-slate-800 dark:text-[#848E9C] dark:hover:text-[#EAECEF]"
+                  )}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => chartInstanceRef.current?.timeScale().fitContent()}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-[10px] font-bold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#848E9C] dark:hover:bg-[#2B3139] dark:hover:text-[#EAECEF] sm:w-auto sm:px-2"
+              title="Ver todo el rango de tiempo disponible"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span className="hidden sm:inline">Todo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-all hover:bg-slate-50 hover:text-slate-800 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#848E9C] dark:hover:bg-[#2B3139] dark:hover:text-[#EAECEF]"
+              title={isExpanded ? "Reducir Gráfica" : "Expandir Gráfica"}
+            >
+              {isExpanded ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => chartInstanceRef.current?.timeScale().fitContent()}
-            className="flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[10px] font-bold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#848E9C] dark:hover:bg-[#2B3139] dark:hover:text-[#EAECEF]"
-            title="Ver todo el rango de tiempo disponible"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span className="hidden sm:inline">Todo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-all hover:bg-slate-50 hover:text-slate-800 dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#848E9C] dark:hover:bg-[#2B3139] dark:hover:text-[#EAECEF]"
-            title={isExpanded ? "Reducir Gráfica" : "Expandir Gráfica"}
-          >
-            {isExpanded ? (
-              <Minimize2 className="h-3.5 w-3.5" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5" />
-            )}
-          </button>
         </div>
       </div>
 
       {/* Tira Compacta de Precio en Vivo: Venta (Verde) / Compra (Rojo) / Brecha */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-2 text-xs dark:border-[#2B3139] dark:bg-[#181A20] sm:px-5">
-        <div className="flex flex-wrap items-center gap-2 font-bold tabular-nums">
-          <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-emerald-700 dark:border-[#0ECB81]/30 dark:bg-[#0ECB81]/10 dark:text-[#0ECB81]">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-[#0ECB81]" />
-            <span className="text-[10px] font-extrabold uppercase">Venta</span>
-            <span className="font-mono text-xs">{formatRateVes(currentSell)}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 rounded-lg border border-rose-200/80 bg-rose-50/80 px-2.5 py-1 text-rose-700 dark:border-[#F6465D]/30 dark:bg-[#F6465D]/10 dark:text-[#F6465D]">
-            <span className="h-2 w-2 rounded-full bg-rose-500 dark:bg-[#F6465D]" />
-            <span className="text-[10px] font-extrabold uppercase">Compra</span>
-            <span className="font-mono text-xs">{formatRateVes(currentBuy)}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 rounded-lg border border-amber-200/70 bg-amber-50/70 px-2.5 py-1 text-amber-800 dark:border-[#FCD535]/25 dark:bg-[#FCD535]/10 dark:text-[#FCD535]">
-            <span className="text-[10px] font-bold uppercase opacity-80">
-              Brecha
+      <div className="border-b border-slate-100 bg-white px-3 py-2 text-xs dark:border-[#2B3139] dark:bg-[#181A20] sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:px-5">
+        <div className="grid grid-cols-3 gap-1.5 font-bold tabular-nums sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <div className="flex flex-col rounded-lg border border-emerald-200/80 bg-emerald-50/80 px-2 py-1 text-emerald-700 dark:border-[#0ECB81]/30 dark:bg-[#0ECB81]/10 dark:text-[#0ECB81] sm:flex-row sm:items-center sm:gap-1.5 sm:px-2.5">
+            <span className="flex items-center gap-1 text-[9px] font-extrabold uppercase sm:text-[10px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-[#0ECB81] sm:h-2 sm:w-2" />
+              Venta
             </span>
-            <span className="font-mono text-xs">
-              +{brechaPoints} Bs. ({currentSpread}%)
+            <span className="truncate font-mono text-[11px] font-extrabold sm:text-xs">
+              {formatRateVes(currentSell)}
+            </span>
+          </div>
+
+          <div className="flex flex-col rounded-lg border border-rose-200/80 bg-rose-50/80 px-2 py-1 text-rose-700 dark:border-[#F6465D]/30 dark:bg-[#F6465D]/10 dark:text-[#F6465D] sm:flex-row sm:items-center sm:gap-1.5 sm:px-2.5">
+            <span className="flex items-center gap-1 text-[9px] font-extrabold uppercase sm:text-[10px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-500 dark:bg-[#F6465D] sm:h-2 sm:w-2" />
+              Compra
+            </span>
+            <span className="truncate font-mono text-[11px] font-extrabold sm:text-xs">
+              {formatRateVes(currentBuy)}
+            </span>
+          </div>
+
+          <div className="flex flex-col rounded-lg border border-amber-200/70 bg-amber-50/70 px-2 py-1 text-amber-800 dark:border-[#FCD535]/25 dark:bg-[#FCD535]/10 dark:text-[#FCD535] sm:flex-row sm:items-center sm:gap-1.5 sm:px-2.5">
+            <span className="text-[9px] font-bold uppercase opacity-80 sm:text-[10px]">
+              Brecha ({currentSpread}%)
+            </span>
+            <span className="truncate font-mono text-[11px] font-extrabold sm:text-xs">
+              +{brechaPoints} Bs.
             </span>
           </div>
         </div>
@@ -760,8 +792,13 @@ export function TradingViewP2PChart({
 
       {/* Lienzo TradingView con HUD Interactivo */}
       <div className="relative w-full bg-white dark:bg-[#131722]">
-        {/* Overlay HUD: Lectura limpia al pasar el cursor (o último corte 5m) */}
-        <div className="pointer-events-none absolute left-3 top-2.5 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200/80 bg-white/85 px-3 py-1.5 text-[11px] backdrop-blur-md dark:border-[#2B3139]/90 dark:bg-[#181A20]/85">
+        {/* Overlay HUD: En móvil solo aparece al interactuar para no tapar la gráfica */}
+        <div
+          className={cn(
+            "pointer-events-none absolute left-2.5 top-2 z-10 flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-xl border border-slate-200/80 bg-white/90 px-2.5 py-1 text-[10px] backdrop-blur-md dark:border-[#2B3139]/90 dark:bg-[#181A20]/90 sm:left-3 sm:top-2.5 sm:gap-x-3 sm:px-3 sm:py-1.5 sm:text-[11px]",
+            hoverReadout ? "flex" : "hidden sm:flex"
+          )}
+        >
           {chartMode === "SPREAD" ? (
             <>
               <span className="font-mono text-[10px] font-bold text-slate-500 dark:text-[#848E9C]">

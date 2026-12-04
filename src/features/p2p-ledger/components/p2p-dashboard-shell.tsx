@@ -45,7 +45,7 @@ export function P2PDashboardShell() {
   const isAccountant = activeRole === "AUDITOR_SENIAT";
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[1536px] flex-col gap-4 bg-[#F4F7F9] px-3 py-4 transition-colors dark:bg-[#0B0E11] sm:px-6 sm:py-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-[1536px] flex-col gap-3 bg-[#F4F7F9] px-3 pb-24 pt-3 transition-colors dark:bg-[#0B0E11] sm:gap-4 sm:px-6 sm:py-6 md:pb-6">
       <ShiftBackgroundAndAlertsProvider
         buyBrechaAmount={buyBrechaAmount}
         sellBrechaAmount={sellBrechaAmount}
@@ -68,36 +68,38 @@ export function P2PDashboardShell() {
       ) : (
         <div className="flex flex-col gap-3">
           {/* Sub-navegación interna de Resultados: Operaciones/KPIs vs Conexión con Binance */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 dark:border-[#2B3139] dark:bg-[#181A20]">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-col gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 dark:border-[#2B3139] dark:bg-[#181A20] sm:flex-row sm:items-center sm:justify-between sm:px-3.5 sm:py-2">
+            <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center">
               <button
                 type="button"
                 onClick={() => setResultsSubTab("OPERATIONS")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all",
+                  "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all sm:py-1.5",
                   resultsSubTab === "OPERATIONS"
-                    ? "bg-slate-900 text-white dark:bg-[#FCD535] dark:text-[#0B0E11]"
+                    ? "bg-slate-900 text-white shadow-xs dark:bg-[#FCD535] dark:text-[#0B0E11]"
                     : "text-slate-600 hover:bg-slate-100 dark:text-[#848E9C] dark:hover:bg-[#1E2329] dark:hover:text-[#EAECEF]"
                 )}
               >
-                <LayoutDashboard className="h-3.5 w-3.5" />
-                <span>Panel Operativo &amp; Espejo P2P</span>
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate sm:hidden">Panel &amp; Espejo</span>
+                <span className="hidden sm:inline">Panel Operativo &amp; Espejo P2P</span>
               </button>
               <button
                 type="button"
                 onClick={() => setResultsSubTab("VAULT_AND_CLOSINGS")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all",
+                  "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all sm:py-1.5",
                   resultsSubTab === "VAULT_AND_CLOSINGS"
-                    ? "bg-slate-900 text-white dark:bg-[#FCD535] dark:text-[#0B0E11]"
+                    ? "bg-slate-900 text-white shadow-xs dark:bg-[#FCD535] dark:text-[#0B0E11]"
                     : "text-slate-600 hover:bg-slate-100 dark:text-[#848E9C] dark:hover:bg-[#1E2329] dark:hover:text-[#EAECEF]"
                 )}
               >
-                <KeyRound className="h-3.5 w-3.5" />
-                <span>Conexión con Binance</span>
+                <KeyRound className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate sm:hidden">Conexión API</span>
+                <span className="hidden sm:inline">Conexión con Binance</span>
               </button>
             </div>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-[#848E9C]">
+            <span className="hidden text-[11px] font-medium text-slate-500 dark:text-[#848E9C] md:inline">
               Sesión operativa desbloqueada · Zona horaria VET (-04:00)
             </span>
           </div>

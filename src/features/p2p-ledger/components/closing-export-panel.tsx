@@ -392,23 +392,23 @@ export function ClosingExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs dark:bg-black/70"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0 backdrop-blur-xs dark:bg-black/70 sm:items-center sm:p-4"
       onClick={() => setClosingExportModalOpen(false)}
     >
       <div
-        className="w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#EAECEF]"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20] dark:text-[#EAECEF] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-[#2B3139]">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3.5 dark:border-[#2B3139] sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-[#0ECB81]/15 dark:text-[#0ECB81]">
               <FileSpreadsheet className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-[#EAECEF]">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-[#EAECEF] sm:text-base">
                 Exportar Cierre Diario o Mensual P2P
               </h3>
-              <p className="text-xs text-slate-500 dark:text-[#848E9C]">
+              <p className="text-[11px] text-slate-500 dark:text-[#848E9C] sm:text-xs">
                 Excel (.xlsx), PDF e historial CSV en hora exacta Venezuela (-4:00 UTC)
               </p>
             </div>
@@ -423,7 +423,7 @@ export function ClosingExportModal({
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="overflow-y-auto p-4 pb-safe sm:p-5">
           <ClosingExportPanel
             defaultDate={defaultDate}
             defaultMonth={defaultMonth}

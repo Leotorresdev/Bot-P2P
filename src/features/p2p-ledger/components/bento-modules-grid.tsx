@@ -297,120 +297,11 @@ export function BentoModulesGrid({
       {/* ================================================================= */}
       {/* BARRA SUPERIOR PERSISTENTE: INSIGNIA + PERÍODO + PROMEDIO + CIERRE */}
       {/* ================================================================= */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20]">
-        {/* Selector Persistente de Insignia de Comerciante Verificado */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-[#EAECEF]">
-            <Award className="h-4 w-4 text-amber-500 dark:text-[#FCD535]" />
-            <span className="hidden sm:inline">Insignia Verificada:</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {BADGE_ORDER.map((badgeKey) => {
-              const meta = MERCHANT_BADGE_META[badgeKey];
-              const isSelected = activeBadge === badgeKey;
-              return (
-                <button
-                  key={badgeKey}
-                  type="button"
-                  disabled={updateBadgeMutation.isPending}
-                  onClick={() => void handleSelectBadge(badgeKey)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all disabled:opacity-60",
-                    isSelected
-                      ? BADGE_STYLES[badgeKey].active
-                      : BADGE_STYLES[badgeKey].inactive
-                  )}
-                >
-                  <span>{meta.emoji}</span>
-                  <span>{meta.label}</span>
-                  <span
-                    className={cn(
-                      "rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
-                      isSelected
-                        ? "bg-white/20 text-current dark:bg-black/20"
-                        : "bg-slate-100 text-slate-600 dark:bg-[#0B0E11] dark:text-[#848E9C]"
-                    )}
-                  >
-                    {meta.feeLabel}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="hidden h-5 w-px bg-slate-200 dark:bg-[#2B3139] sm:block" />
-
-          {/* Porcentaje SENIAT configurable para el Modo Contador */}
-          {isEditingSeniat ? (
-            <form
-              onSubmit={handleSaveSeniatRate}
-              className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2 py-1 dark:border-[#FCD535]/40 dark:bg-[#1E2329]"
-            >
-              <BadgePercent className="h-3.5 w-3.5 text-amber-600 dark:text-[#FCD535]" />
-              <span className="text-[11px] font-bold text-slate-700 dark:text-[#EAECEF]">
-                SENIAT:
-              </span>
-              <input
-                type="number"
-                min={0}
-                max={99}
-                step="0.5"
-                value={seniatInput}
-                onChange={(e) => setSeniatInput(e.target.value)}
-                aria-label="Porcentaje SENIAT"
-                className="w-14 rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-center font-mono text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none dark:border-[#2B3139] dark:bg-[#0B0E11] dark:text-[#EAECEF] dark:focus:border-[#FCD535]"
-              />
-              <span className="text-[11px] font-bold text-slate-500 dark:text-[#848E9C]">
-                %
-              </span>
-              <button
-                type="submit"
-                disabled={updateTaxConfigMutation.isPending}
-                title="Guardar porcentaje SENIAT"
-                className="rounded-lg bg-emerald-600 p-1 text-white transition hover:bg-emerald-700 disabled:opacity-60 dark:bg-[#0ECB81] dark:text-[#0B0E11]"
-              >
-                <Check className="h-3 w-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditingSeniat(false);
-                  setBadgeFeedback(null);
-                }}
-                title="Cancelar"
-                className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-200/70 dark:text-[#848E9C] dark:hover:bg-[#2B3139]"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setSeniatInput(String(currentSeniatPct));
-                setIsEditingSeniat(true);
-                setBadgeFeedback(null);
-              }}
-              title="Editar porcentaje SENIAT mostrado al Contador"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50/70 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:hover:border-[#FCD535]/50"
-            >
-              <BadgePercent className="h-3.5 w-3.5 text-amber-600 dark:text-[#FCD535]" />
-              <span>SENIAT {currentSeniatPct}%</span>
-              <Pencil className="h-3 w-3 text-slate-400 dark:text-[#848E9C]" />
-            </button>
-          )}
-
-          {badgeFeedback && (
-            <span className="text-[11px] font-semibold text-rose-600 dark:text-[#F6465D]">
-              {badgeFeedback}
-            </span>
-          )}
-        </div>
-
-        {/* Selector de Período KPI, Promedio y Modal de Cierre */}
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/90 bg-white p-3 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20] lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-3.5 lg:py-2.5">
+        {/* Selector de Período KPI (primero en móvil para acceso rápido) */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:order-2">
           {/* Chips de Período */}
-          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-[#2B3139] dark:bg-[#0B0E11]">
+          <div className="grid grid-cols-4 items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-[#2B3139] dark:bg-[#0B0E11] sm:inline-flex">
             {(
               [
                 { id: "TODAY", label: "Hoy" },
@@ -424,7 +315,7 @@ export function BentoModulesGrid({
                 type="button"
                 onClick={() => onPeriodChange(item.id)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all",
+                  "rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all sm:py-1",
                   period === item.id
                     ? "bg-slate-900 text-white shadow-xs dark:bg-[#FCD535] dark:text-[#0B0E11]"
                     : "text-slate-600 hover:text-slate-900 dark:text-[#848E9C] dark:hover:text-[#EAECEF]"
@@ -440,7 +331,7 @@ export function BentoModulesGrid({
               type="date"
               value={selectedDate}
               onChange={(e) => onSelectedDateChange(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:focus:border-[#FCD535]"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-bold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:focus:border-[#FCD535] sm:w-auto sm:py-1 sm:text-[11px]"
               title="Seleccionar día calendario (VET)"
             />
           )}
@@ -450,20 +341,146 @@ export function BentoModulesGrid({
               type="month"
               value={selectedMonth}
               onChange={(e) => onSelectedMonthChange(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:focus:border-[#FCD535]"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-bold text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:focus:border-[#FCD535] sm:w-auto sm:py-1 sm:text-[11px]"
               title="Seleccionar mes calendario (VET)"
             />
           )}
 
-          {/* Botón Descargar Cierre del Día o Mes */}
+          {/* Botón Descargar Cierre del Día o Mes (en desktop; en móvil está en el bottom bar y abajo) */}
           <button
             type="button"
             onClick={() => setClosingExportModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-[0.98] dark:bg-[#FCD535] dark:text-[#0B0E11] dark:hover:bg-[#F0B90B]"
+            className="hidden items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 active:scale-[0.98] dark:bg-[#FCD535] dark:text-[#0B0E11] dark:hover:bg-[#F0B90B] sm:inline-flex"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             <span>Cierre Día / Mes</span>
           </button>
+        </div>
+
+        {/* Selector Persistente de Insignia de Comerciante Verificado + SENIAT */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:order-1">
+          <div className="hidden items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-[#EAECEF] sm:flex">
+            <Award className="h-4 w-4 text-amber-500 dark:text-[#FCD535]" />
+            <span>Insignia Verificada:</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
+            {BADGE_ORDER.map((badgeKey) => {
+              const meta = MERCHANT_BADGE_META[badgeKey];
+              const isSelected = activeBadge === badgeKey;
+              return (
+                <button
+                  key={badgeKey}
+                  type="button"
+                  disabled={updateBadgeMutation.isPending}
+                  onClick={() => void handleSelectBadge(badgeKey)}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition-all disabled:opacity-60 sm:gap-1.5 sm:px-2.5 sm:text-xs",
+                    isSelected
+                      ? BADGE_STYLES[badgeKey].active
+                      : BADGE_STYLES[badgeKey].inactive
+                  )}
+                >
+                  <span>{meta.emoji}</span>
+                  <span>{meta.label}</span>
+                  <span
+                    className={cn(
+                      "hidden rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums sm:inline",
+                      isSelected
+                        ? "bg-white/20 text-current dark:bg-black/20"
+                        : "bg-slate-100 text-slate-600 dark:bg-[#0B0E11] dark:text-[#848E9C]"
+                    )}
+                  >
+                    {meta.feeLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden h-5 w-px bg-slate-200 dark:bg-[#2B3139] sm:block" />
+
+          {/* Porcentaje SENIAT configurable + Cierre móvil */}
+          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
+            {isEditingSeniat ? (
+              <form
+                onSubmit={handleSaveSeniatRate}
+                className="col-span-2 inline-flex items-center justify-between gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5 dark:border-[#FCD535]/40 dark:bg-[#1E2329] sm:col-span-1 sm:py-1"
+              >
+                <div className="flex items-center gap-1">
+                  <BadgePercent className="h-3.5 w-3.5 text-amber-600 dark:text-[#FCD535]" />
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-[#EAECEF]">
+                    SENIAT:
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={99}
+                    step="0.5"
+                    value={seniatInput}
+                    onChange={(e) => setSeniatInput(e.target.value)}
+                    aria-label="Porcentaje SENIAT"
+                    className="w-14 rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-center font-mono text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none dark:border-[#2B3139] dark:bg-[#0B0E11] dark:text-[#EAECEF] dark:focus:border-[#FCD535]"
+                  />
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-[#848E9C]">
+                    %
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="submit"
+                    disabled={updateTaxConfigMutation.isPending}
+                    title="Guardar porcentaje SENIAT"
+                    className="rounded-lg bg-emerald-600 p-1 text-white transition hover:bg-emerald-700 disabled:opacity-60 dark:bg-[#0ECB81] dark:text-[#0B0E11]"
+                  >
+                    <Check className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditingSeniat(false);
+                      setBadgeFeedback(null);
+                    }}
+                    title="Cancelar"
+                    className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-200/70 dark:text-[#848E9C] dark:hover:bg-[#2B3139]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setSeniatInput(String(currentSeniatPct));
+                  setIsEditingSeniat(true);
+                  setBadgeFeedback(null);
+                }}
+                title="Editar porcentaje SENIAT mostrado al Contador"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50/70 dark:border-[#2B3139] dark:bg-[#1E2329] dark:text-[#EAECEF] dark:hover:border-[#FCD535]/50"
+              >
+                <BadgePercent className="h-3.5 w-3.5 text-amber-600 dark:text-[#FCD535]" />
+                <span>SENIAT {currentSeniatPct}%</span>
+                <Pencil className="h-3 w-3 text-slate-400 dark:text-[#848E9C]" />
+              </button>
+            )}
+
+            {!isEditingSeniat && (
+              <button
+                type="button"
+                onClick={() => setClosingExportModalOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all active:scale-[0.98] dark:bg-[#FCD535] dark:text-[#0B0E11] sm:hidden"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <span>Cierre Excel</span>
+              </button>
+            )}
+          </div>
+
+          {badgeFeedback && (
+            <span className="text-[11px] font-semibold text-rose-600 dark:text-[#F6465D]">
+              {badgeFeedback}
+            </span>
+          )}
         </div>
       </div>
 
@@ -474,7 +491,7 @@ export function BentoModulesGrid({
         {/* KPI 1: Ganancia Neta Final */}
         <div
           className={cn(
-            "relative overflow-hidden rounded-2xl border p-3.5 shadow-xs transition-all dark:bg-[#181A20]",
+            "relative col-span-2 overflow-hidden rounded-2xl border p-3.5 shadow-xs transition-all dark:bg-[#181A20] sm:col-span-1",
             netPositive
               ? "border-emerald-200/90 bg-gradient-to-br from-emerald-50/90 via-white to-white dark:border-[#0ECB81]/30 dark:from-[#0ECB81]/10 dark:via-[#181A20] dark:to-[#181A20]"
               : "border-rose-200/90 bg-gradient-to-br from-rose-50/90 via-white to-white dark:border-[#F6465D]/30 dark:from-[#F6465D]/10 dark:via-[#181A20] dark:to-[#181A20]"
@@ -527,7 +544,7 @@ export function BentoModulesGrid({
         </div>
 
         {/* KPI 2: Ganancia Bruta & Volumen de la Vuelta */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20]">
+        <div className="col-span-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20] sm:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-[#848E9C]">
               Ganancia Bruta (Vuelta)
@@ -582,7 +599,7 @@ export function BentoModulesGrid({
         </div>
 
         {/* KPI 3: Precio Promedio Venta vs Compra & Brecha de Puntos */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20]">
+        <div className="col-span-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20] sm:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-[#848E9C]">
               Promedios &amp; Brecha
@@ -634,7 +651,7 @@ export function BentoModulesGrid({
         </div>
 
         {/* KPI 4: Comisión Real Binance (sumada de cada orden completada) */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20]">
+        <div className="col-span-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20] sm:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-[#848E9C]">
               Comisión Binance {activeBadgeMeta.emoji}

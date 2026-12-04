@@ -12,6 +12,11 @@
     font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     background-color: #F6F8F7;
     color: #0B1714;
@@ -21,6 +26,7 @@
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.015em;
     transition: background-color 200ms ease, color 200ms ease;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .dark body {
@@ -30,5 +36,18 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }
