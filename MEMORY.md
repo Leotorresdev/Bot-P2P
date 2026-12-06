@@ -19,6 +19,7 @@
 | **Gráfica 5m** | Intervalos exactos de 5 minutos en VET (`-4:00 UTC`), por defecto `Curva 5m` (`LineType.Curved`) + `SMA(6)` dorada de tendencia + zoom óptimo en `Velas 5m`. | `tradingview-p2p-chart.tsx` |
 | **Soporte & Demo** | `/planes` incluye WhatsApp directo `0424-7807851` (`wa.me/584247807851`), botón **Soporte** en barra superior del bot hacia `/planes`, y demo interactiva pública en `/demo`. | `plans-showcase-screen.tsx`, `top-navigation-bar.tsx`, `interactive-demo-screen.tsx` |
 | **Notificaciones & 2do Plano** | `sonner` + sintetizador Web Audio API + `Notification API` para mejora de brechas e inicio/cierre de jornada; `Screen Wake Lock` + Web Worker (`shift-worker.js`) + polling activo mientras hay jornada abierta. | `notification-sound.ts`, `use-alert-settings-store.ts`, `shift-background-and-alerts-provider.tsx`, `public/shift-worker.js` |
+| **Espejo P2P & Bancos** | Cada orden del espejo en tiempo real muestra su insignia de método de pago normalizada desde `payMethodName` de Binance SAPI (`BBVA`/`Provincial` → `Provincial`, `BancoDeVenezuela` → `Venezuela`, `PagoMovil` → `Pago Móvil`, `BNCBancoNacional` → `BNC`, `Banesco`, `Mercantil`, `Bancamiga`) con búsqueda/filtrado compatible con alias y sin acentos. | `format-currency.ts`, `compact-operations-panel.tsx`, `live-operations-ledger.tsx`, `orders-sync.repository.ts` |
 
 ---
 

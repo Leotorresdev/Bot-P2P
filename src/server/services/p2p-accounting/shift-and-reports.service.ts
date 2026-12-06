@@ -26,6 +26,7 @@ import {
   getVetDayRangeMs,
   getVetMonthRangeMs,
 } from "@/lib/timezone-utc4";
+import { matchesPayMethodQuery } from "@/lib/format-currency";
 import { encryptBinanceCredentials } from "@/server/security/crypto-vault";
 import { BinanceP2PLiveService } from "@/server/services/binance-p2p-live.service";
 import { SupabaseVaultRepository } from "@/server/db/supabase-vault.repository";
@@ -315,9 +316,7 @@ export class P2PShiftAndReportsService {
         if (
           params.bank &&
           params.bank.trim() !== "" &&
-          !order.payMethodName
-            .toLowerCase()
-            .includes(params.bank.trim().toLowerCase())
+          !matchesPayMethodQuery(order.payMethodName, params.bank)
         ) {
           return false;
         }
@@ -484,9 +483,7 @@ export class P2PShiftAndReportsService {
       if (
         params.bank &&
         params.bank.trim() !== "" &&
-        !order.payMethodName
-          .toLowerCase()
-          .includes(params.bank.trim().toLowerCase())
+        !matchesPayMethodQuery(order.payMethodName, params.bank)
       ) {
         return false;
       }

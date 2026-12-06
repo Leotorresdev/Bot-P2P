@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { P2POrderRowDto } from "@/features/p2p-ledger/schemas/p2p.schemas";
-import { getBinanceAppOrderUsdtDecimal } from "@/lib/format-currency";
+import {
+  formatPayMethodLabel,
+  getBinanceAppOrderUsdtDecimal,
+  getPayMethodBadgeStyle,
+  matchesPayMethodQuery,
+  resolvePayMethodSqlPatterns,
+} from "@/lib/format-currency";
 import {
   buildAggregatedSummaryFromClosures,
   buildDailyBreakdownAndMonthlySummary,
@@ -351,4 +357,42 @@ test("resolvePositiveTotalPriceVes ignora DEFAULT '0' de Postgres y recupera el 
     unitPriceVes: "120.2",
   });
   assert.equal(fallback, "12080.1");
+});
+
+test("formatPayMethodLabel y matchesPayMethodQuery normalizan bancos venezolanos reales de Binance SAPI", () => {
+  assert.equal(formatPayMethodLabel("Provincial"), "Provincial");
+  assert.equal(formatPayMethodLabel("BBVA"), "Provincial");
+  assert.equal(formatPayMethodLabel("BBVAProvincial"), "Provincial");
+  assert.equal(formatPayMethodLabel("Banesco"), "Banesco");
+  assert.equal(formatPayMethodLabel("BancoDeVenezuela"), "Venezuela");
+  assert.equal(formatPayMethodLabel("Banco de Venezuela"), "Venezuela");
+  assert.equal(formatPayMethodLabel("PagoMovil"), "Pago Móvil");
+  assert.equal(formatPayMethodLabel("Pago Móvil"), "Pago Móvil");
+  assert.equal(formatPayMethodLabel("Mercantil"), "Mercantil");
+  assert.equal(formatPayMethodLabel("Bancamiga"), "Bancamiga");
+  assert.equal(formatPayMethodLabel("BNCBancoNacional"), "BNC");
+  assert.equal(formatPayMethodLabel("Banesco,PagoMovil"), "Banesco / Pago Móvil");
+  assert.equal(formatPayMethodLabel("BanescoPanama"), "Banesco Panamá");
+  assert.equal(formatPayMethodLabel(""), "P2P");
+
+  assert.equal(getPayMethodBadgeStyle("BancoDeVenezuela").label, "Venezuela");
+  assert.equal(getPayMethodBadgeStyle("BBVA").label, "Provincial");
+
+  // Búsqueda cruzada por alias y sin acentos
+  assert.equal(matchesPayMethodQuery("BBVA", "Provincial"), true);
+  assert.equal(matchesPayMethodQuery("Provincial", "bbva"), true);
+  assert.equal(matchesPayMethodQuery("BancoDeVenezuela", "venezuela"), true);
+  assert.equal(matchesPayMethodQuery("PagoMovil", "pago móvil"), true);
+  assert.equal(matchesPayMethodQuery("Pago Móvil", "pago movil"), true);
+  assert.equal(matchesPayMethodQuery("BNCBancoNacional", "bnc"), true);
+  assert.equal(matchesPayMethodQuery("Banesco", "provincial"), false);
+
+  assert.deepEqual(resolvePayMethodSqlPatterns("Provincial"), [
+    "Provincial",
+    "BBVA",
+  ]);
+  assert.deepEqual(resolvePayMethodSqlPatterns("Venezuela"), [
+    "Venezuela",
+    "BancoDeVenezuela",
+  ]);
 });

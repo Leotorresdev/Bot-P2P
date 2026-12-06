@@ -23,10 +23,14 @@ import type {
 import {
   formatBinanceAppOrderUsdt,
   formatDecimalWithCommas,
+  formatPayMethodLabel,
   formatUsdtAmount,
   formatVesAmount,
+  getPayMethodBadgeStyle,
   getStatusCategoryBadgeStyle,
   getTradeTypeBadgeStyle,
+  matchesPayMethodQuery,
+  normalizeSearchText,
 } from "@/lib/format-currency";
 import { cn } from "@/lib/utils";
 
@@ -66,15 +70,15 @@ export function CompactOperationsPanel({
 
   const visibleOrders = React.useMemo(() => {
     const items = ordersData?.items ?? [];
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(searchQuery);
     if (!q) return items;
     return items.filter(
       (o) =>
-        o.orderNumber.toLowerCase().includes(q) ||
-        o.advNo.toLowerCase().includes(q) ||
-        o.counterPartNickName.toLowerCase().includes(q) ||
-        o.payMethodName.toLowerCase().includes(q) ||
-        o.statusLabel.toLowerCase().includes(q)
+        normalizeSearchText(o.orderNumber).includes(q) ||
+        normalizeSearchText(o.advNo).includes(q) ||
+        normalizeSearchText(o.counterPartNickName).includes(q) ||
+        matchesPayMethodQuery(o.payMethodName, searchQuery) ||
+        normalizeSearchText(o.statusLabel).includes(q)
     );
   }, [ordersData?.items, searchQuery]);
 
@@ -226,6 +230,7 @@ export function CompactOperationsPanel({
             const statusStyle = getStatusCategoryBadgeStyle(
               order.statusCategory
             );
+            const payMethodStyle = getPayMethodBadgeStyle(order.payMethodName);
             return (
               <button
                 key={order.orderNumber}
@@ -233,9 +238,9 @@ export function CompactOperationsPanel({
                 onClick={() => setSelectedOrder(order)}
                 className="flex w-full flex-col gap-1 rounded-xl px-2 py-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[#1E2329]"
               >
-                {/* Línea 1: Tipo + Estado + Cantidad USDT + Total Bs */}
+                {/* Línea 1: Tipo + Estado + Método de Pago + Cantidad USDT + Total Bs */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1">
                     <span
                       className={cn(
                         "rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold",
@@ -258,14 +263,29 @@ export function CompactOperationsPanel({
                       />
                       {order.statusLabel}
                     </span>
+                    <span
+                      className={cn(
+                        "inline-flex max-w-[130px] items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold",
+                        payMethodStyle.badgeClass
+                      )}
+                      title={`Método de pago: ${formatPayMethodLabel(order.payMethodName)}`}
+                    >
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 shrink-0 rounded-full",
+                          payMethodStyle.dotClass
+                        )}
+                      />
+                      <span className="truncate">{payMethodStyle.label}</span>
+                    </span>
                   </div>
 
-                  <div className="flex shrink-0 flex-col items-end font-mono tabular-nums sm:flex-row sm:items-baseline sm:gap-1.5">
+                  <div className="flex shrink-0 flex-col items-end font-mono tabular-nums sm:flex-row sm:items-baseline sm:gap-1.5 lg:flex-col lg:items-end lg:gap-0 xl:flex-row xl:items-baseline xl:gap-1.5">
                     <span className="text-xs font-extrabold text-slate-900 dark:text-[#EAECEF]">
                       {formatBinanceAppOrderUsdt(order)}
                     </span>
                     <span className="text-[11px] font-bold text-slate-500 dark:text-[#848E9C]">
-                      <span className="hidden sm:inline">· </span>
+                      <span className="hidden sm:inline lg:hidden xl:inline">· </span>
                       {formatVesAmount(order.totalPriceVes)}
                     </span>
                   </div>
@@ -401,7 +421,7 @@ export function CompactOperationsPanel({
               <div className="flex justify-between pt-1">
                 <span className="text-slate-500 dark:text-[#848E9C]">Banco / Método:</span>
                 <span className="font-semibold text-slate-800 dark:text-[#EAECEF]">
-                  {selectedOrder.payMethodName}
+                  {formatPayMethodLabel(selectedOrder.payMethodName)}
                 </span>
               </div>
 

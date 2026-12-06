@@ -25,10 +25,14 @@ import { useLedgerUiStore } from "@/features/p2p-ledger/store/use-ledger-ui-stor
 import {
   formatBinanceAppOrderUsdt,
   formatDecimalWithCommas,
+  formatPayMethodLabel,
   formatUsdtAmount,
   formatVesAmount,
+  getPayMethodBadgeStyle,
   getStatusCategoryBadgeStyle,
   getTradeTypeBadgeStyle,
+  matchesPayMethodQuery,
+  normalizeSearchText,
 } from "@/lib/format-currency";
 import {
   getCurrentVetDateIso,
@@ -41,13 +45,13 @@ interface LiveOperationsLedgerProps {
 }
 
 const BANKS = [
-  "Banesco",
-  "Pago Móvil",
-  "Mercantil",
-  "BBVA",
-  "Banco de Venezuela",
-  "Bancamiga",
-  "BNC",
+  { value: "Banesco", label: "Banesco" },
+  { value: "Pago Móvil", label: "Pago Móvil" },
+  { value: "Mercantil", label: "Mercantil" },
+  { value: "Provincial", label: "Provincial" },
+  { value: "Venezuela", label: "Venezuela" },
+  { value: "Bancamiga", label: "Bancamiga" },
+  { value: "BNC", label: "BNC" },
 ] as const;
 
 export function LiveOperationsLedger({
@@ -96,14 +100,14 @@ export function LiveOperationsLedger({
 
   const visibleItems = React.useMemo(() => {
     const items = ordersData?.items ?? [];
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearchText(searchQuery);
     if (!q) return items;
     return items.filter(
       (o) =>
-        o.orderNumber.toLowerCase().includes(q) ||
-        o.advNo.toLowerCase().includes(q) ||
-        o.counterPartNickName.toLowerCase().includes(q) ||
-        o.payMethodName.toLowerCase().includes(q)
+        normalizeSearchText(o.orderNumber).includes(q) ||
+        normalizeSearchText(o.advNo).includes(q) ||
+        normalizeSearchText(o.counterPartNickName).includes(q) ||
+        matchesPayMethodQuery(o.payMethodName, searchQuery)
     );
   }, [ordersData?.items, searchQuery]);
 
@@ -322,8 +326,8 @@ export function LiveOperationsLedger({
             >
               <option value="">Bancos: Todos</option>
               {BANKS.map((bank) => (
-                <option key={bank} value={bank}>
-                  {bank}
+                <option key={bank.value} value={bank.value}>
+                  {bank.label}
                 </option>
               ))}
             </select>
@@ -403,13 +407,14 @@ export function LiveOperationsLedger({
           visibleItems.map((order) => {
             const typeStyle = getTradeTypeBadgeStyle(order.tradeType);
             const statusStyle = getStatusCategoryBadgeStyle(order.statusCategory);
+            const payMethodStyle = getPayMethodBadgeStyle(order.payMethodName);
             return (
               <div
                 key={order.orderNumber}
                 className="flex flex-col gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 text-xs dark:border-[#2B3139] dark:bg-[#0B0E11]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span
                       className={cn(
                         "inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold",
@@ -432,15 +437,29 @@ export function LiveOperationsLedger({
                       />
                       {order.statusLabel}
                     </span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold",
+                        payMethodStyle.badgeClass
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 shrink-0 rounded-full",
+                          payMethodStyle.dotClass
+                        )}
+                      />
+                      <span>{payMethodStyle.label}</span>
+                    </span>
                   </div>
-                  <span className="font-mono text-xs font-extrabold tabular-nums text-slate-900 dark:text-[#EAECEF]">
+                  <span className="shrink-0 font-mono text-xs font-extrabold tabular-nums text-slate-900 dark:text-[#EAECEF]">
                     {formatBinanceAppOrderUsdt(order)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate font-semibold text-slate-800 dark:text-[#EAECEF]">
-                    {order.payMethodName} ·{" "}
+                    {formatPayMethodLabel(order.payMethodName)} ·{" "}
                     <span className="font-normal text-slate-500 dark:text-[#848E9C]">
                       {order.counterPartNickName}
                     </span>
@@ -547,7 +566,7 @@ export function LiveOperationsLedger({
                     </td>
                     <td className="px-3.5 py-2.5">
                       <p className="font-semibold text-slate-800 dark:text-[#EAECEF]">
-                        {order.payMethodName}
+                        {formatPayMethodLabel(order.payMethodName)}
                       </p>
                       <p className="text-[10px] text-slate-500 dark:text-[#848E9C]">
                         {order.counterPartNickName}

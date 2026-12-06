@@ -36,6 +36,7 @@ import {
 import {
   formatBinanceAppOrderUsdt,
   formatDecimalWithCommas,
+  formatPayMethodLabel,
   formatUsdtAmount,
   formatVesAmount,
   getStatusCategoryBadgeStyle,
@@ -699,7 +700,7 @@ export function ShiftControlPanel({
                                     </div>
                                     <div className="flex items-center justify-between gap-2 text-[11px]">
                                       <span className="truncate font-semibold text-slate-700 dark:text-[#EAECEF]">
-                                        {order.payMethodName} · {order.counterPartNickName}
+                                        {formatPayMethodLabel(order.payMethodName)} · {order.counterPartNickName}
                                       </span>
                                       <span className="shrink-0 font-mono font-extrabold tabular-nums text-slate-900 dark:text-[#FCD535]">
                                         {formatVesAmount(order.totalPriceVes)}
@@ -787,7 +788,7 @@ export function ShiftControlPanel({
                                     </td>
                                     <td className="px-3 py-2 text-slate-700 dark:text-[#EAECEF]">
                                       <span className="font-bold">
-                                        {order.payMethodName}
+                                        {formatPayMethodLabel(order.payMethodName)}
                                       </span>{" "}
                                       · {order.counterPartNickName}
                                     </td>

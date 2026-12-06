@@ -1,5 +1,6 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
+import { resolvePayMethodSqlPatterns } from "@/lib/format-currency";
 import { UTC_MINUS_4_OFFSET_MS } from "@/lib/timezone-utc4";
 import type {
   OrderStatusCategory,
@@ -132,7 +133,9 @@ function mapSupabaseOrderRow(
     advertisementRole: row.advertisement_role === "TAKER" ? "TAKER" : "MAKER",
     asset: String(row.asset || unpacked.asset || localMatch?.asset || "USDT"),
     fiat: String(row.fiat || unpacked.fiat || localMatch?.fiat || "VES"),
-    payMethodName: String(row.pay_method_name || "Banesco"),
+    payMethodName: String(
+      row.pay_method_name || localMatch?.payMethodName || "P2P"
+    ),
     counterPartNickName: String(row.counter_part_nick_name),
     amountUsdt: amountStr,
     commissionUsdt: String(row.commission_usdt ?? "0"),
@@ -180,8 +183,25 @@ export async function getPaginatedUserOrdersSql(params: {
     typeof params.endMs === "number" && Number.isFinite(params.endMs)
       ? params.endMs
       : null;
-  const bankClean = params.bank?.trim() ?? "";
-  const escapedBank = bankClean.replace(/[\\%_]/g, "\\$&");
+  const bankPatterns = resolvePayMethodSqlPatterns(params.bank ?? "").map((p) =>
+    p.replace(/[,()*%\\]/g, "")
+  );
+  const applyBankFilter = <
+    T extends {
+      ilike: (col: string, pat: string) => T;
+      or: (filters: string) => T;
+    },
+  >(
+    builder: T
+  ): T => {
+    if (bankPatterns.length === 0) return builder;
+    if (bankPatterns.length === 1) {
+      return builder.ilike("pay_method_name", `%${bankPatterns[0]!}%`);
+    }
+    return builder.or(
+      bankPatterns.map((p) => `pay_method_name.ilike.*${p}*`).join(",")
+    );
+  };
   const page = Math.max(1, params.page);
   const limit = Math.max(1, Math.min(params.limit, 200));
   const from = (page - 1) * limit;
@@ -204,9 +224,7 @@ export async function getPaginatedUserOrdersSql(params: {
     if (params.status && params.status !== "ALL") {
       pageBuilder = pageBuilder.eq("status_category", params.status);
     }
-    if (escapedBank !== "") {
-      pageBuilder = pageBuilder.ilike("pay_method_name", `%${escapedBank}%`);
-    }
+    pageBuilder = applyBankFilter(pageBuilder);
 
     const pageQuery = pageBuilder
       .order("create_time_ms", { ascending: false })
@@ -254,9 +272,7 @@ export async function getPaginatedUserOrdersSql(params: {
       if (effectiveStatus) {
         q = q.eq("status_category", effectiveStatus);
       }
-      if (escapedBank !== "") {
-        q = q.ilike("pay_method_name", `%${escapedBank}%`);
-      }
+      q = applyBankFilter(q);
 
       const res = await q;
       return { count: res.count, error: res.error };
@@ -326,12 +342,7 @@ export async function getPaginatedUserOrdersSql(params: {
       if (params.status && params.status !== "ALL") {
         totalHeadQuery = totalHeadQuery.eq("status_category", params.status);
       }
-      if (escapedBank !== "") {
-        totalHeadQuery = totalHeadQuery.ilike(
-          "pay_method_name",
-          `%${escapedBank}%`
-        );
-      }
+      totalHeadQuery = applyBankFilter(totalHeadQuery);
       const totalHeadRes = await totalHeadQuery;
       if (totalHeadRes.error) {
         return null;
@@ -614,7 +625,9 @@ export async function getUserOrdersInRange(
             row.asset || unpacked.asset || localMatch?.asset || "USDT"
           ),
           fiat: String(row.fiat || unpacked.fiat || localMatch?.fiat || "VES"),
-          payMethodName: String(row.pay_method_name || "Banesco"),
+          payMethodName: String(
+            row.pay_method_name || localMatch?.payMethodName || "P2P"
+          ),
           counterPartNickName: String(row.counter_part_nick_name),
           amountUsdt: amountStr,
           commissionUsdt: String(row.commission_usdt ?? "0"),

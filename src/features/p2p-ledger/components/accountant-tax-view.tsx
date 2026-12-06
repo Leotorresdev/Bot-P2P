@@ -28,6 +28,7 @@ import {
 import {
   formatBinanceAppOrderUsdt,
   formatDecimalWithCommas,
+  formatPayMethodLabel,
   formatUsdtAmount,
   formatVesAmount,
   getStatusCategoryBadgeStyle,
@@ -460,7 +461,9 @@ export function AccountantTaxView() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1 font-bold text-slate-800 dark:text-[#EAECEF]">
                       <Landmark className="h-3 w-3 shrink-0 text-slate-400 dark:text-[#848E9C]" />
-                      <span className="truncate">{order.payMethodName}</span>
+                      <span className="truncate">
+                        {formatPayMethodLabel(order.payMethodName)}
+                      </span>
                     </span>
                     <span className="shrink-0 font-mono text-[11px] font-bold text-slate-700 dark:text-[#EAECEF]">
                       {formatBinanceAppOrderUsdt(order)}
@@ -559,7 +562,7 @@ export function AccountantTaxView() {
                       {/* Banco */}
                       <div className="col-span-2 flex items-center gap-1.5 font-bold text-slate-800 dark:text-[#EAECEF]">
                         <Landmark className="h-3.5 w-3.5 text-slate-400 dark:text-[#848E9C]" />
-                        <span>{order.payMethodName}</span>
+                        <span>{formatPayMethodLabel(order.payMethodName)}</span>
                       </div>
 
                       {/* Tasa / Cantidad */}
