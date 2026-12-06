@@ -113,43 +113,47 @@ export function LoginVaultScreen() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F6F8F7] text-xs leading-4 antialiased lg:flex-row">
-      {/* COLUMNA IZQUIERDA (640px en Desktop, fondo #0B1714) */}
-      <aside className="flex w-full shrink-0 flex-col justify-between bg-[#0B1714] px-8 py-10 lg:min-h-screen lg:w-[640px] lg:px-[52px] lg:py-12">
+      {/* COLUMNA IZQUIERDA (640px en Desktop, estética obsidiana P2P Desk) */}
+      <aside className="relative flex w-full shrink-0 flex-col justify-between overflow-hidden bg-[#0B0E11] px-8 py-10 lg:min-h-screen lg:w-[640px] lg:px-[52px] lg:py-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(252,213,53,0.12),rgba(14,203,129,0.08)_45%,transparent_75%)] blur-2xl"
+        />
         {/* Cabecera de Marca */}
-        <div className="flex w-full items-center justify-between gap-4">
+        <div className="relative flex w-full items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <FinanceLogo
-              size={38}
-              className="h-[38px] w-[38px] shadow-md shadow-emerald-500/20"
+              size={40}
+              className="h-10 w-10 shadow-lg shadow-black/50"
             />
             <div className="flex flex-col gap-[1px]">
-              <span className="font-display text-base font-bold leading-5 text-white">
-                Bot P2P
+              <span className="font-display text-base font-extrabold leading-5 tracking-tight text-white">
+                P2P <span className="text-[#FCD535]">Desk</span>
               </span>
-              <span className="font-sans text-[11px] leading-[14px] text-[#94A39E]">
-                Control Contable &amp; Monitoreo P2P
+              <span className="font-sans text-[11px] leading-[14px] text-[#848E9C]">
+                Terminal Contable &amp; Monitoreo P2P
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full border border-[#10B981]/35 bg-[#059669]/15 px-3 py-[5px]">
-            <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#10B981]" />
-            <span className="font-sans text-[11px] font-semibold leading-[14px] text-[#6EE7B7]">
+          <div className="flex items-center gap-1.5 rounded-full border border-[#0ECB81]/35 bg-[#0ECB81]/10 px-3 py-[5px]">
+            <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#0ECB81]" />
+            <span className="font-sans text-[11px] font-semibold leading-[14px] text-[#0ECB81]">
               ACCESO PROTEGIDO
             </span>
           </div>
         </div>
 
         {/* Bloque Central: Titular + 3 Pilares */}
-        <div className="my-10 flex w-full flex-col gap-7">
+        <div className="relative my-10 flex w-full flex-col gap-7">
           <div className="flex flex-col gap-2.5">
-            <span className="font-sans text-[11px] font-bold uppercase leading-[14px] tracking-[0.08em] text-[#10B981]">
+            <span className="font-sans text-[11px] font-bold uppercase leading-[14px] tracking-[0.08em] text-[#FCD535]">
               SEGURIDAD &bull; CONTROL CONTABLE
             </span>
             <h1 className="font-display text-[30px] font-bold leading-[36px] tracking-[-0.025em] text-white">
               Tus cuentas y ganancias P2P, fáciles y al día.
             </h1>
-            <p className="font-sans text-[13px] leading-[20px] text-[#A7B8B2]">
+            <p className="font-sans text-[13px] leading-[20px] text-[#B7BDC6]">
               Mira cuánto ganas en cada venta de Binance, monitorea las brechas
               de los bancos nacionales y ten tus reportes listos sin enredos.
             </p>
@@ -157,14 +161,14 @@ export function LoginVaultScreen() {
 
           <div className="flex w-full flex-col gap-3.5">
             {/* Pilar 1 */}
-            <div className="flex items-start gap-3.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 py-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#10B981]/15">
+            <div className="flex items-start gap-3.5 rounded-xl border border-[#2B3139] bg-[#14181F]/90 px-4 py-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0ECB81]/15">
                 <svg
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#10B981"
+                  stroke="#0ECB81"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -178,7 +182,7 @@ export function LoginVaultScreen() {
                 <span className="font-display text-[13px] font-bold leading-[17px] text-white">
                   1. Tus claves siempre protegidas
                 </span>
-                <span className="font-sans text-[12px] leading-[17px] text-[#94A39E]">
+                <span className="font-sans text-[12px] leading-[17px] text-[#848E9C]">
                   Tus credenciales de Binance se guardan con seguridad bancaria.
                   Nadie más tiene acceso a ellas.
                 </span>
@@ -186,14 +190,14 @@ export function LoginVaultScreen() {
             </div>
 
             {/* Pilar 2 */}
-            <div className="flex items-start gap-3.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 py-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#10B981]/15">
+            <div className="flex items-start gap-3.5 rounded-xl border border-[#2B3139] bg-[#14181F]/90 px-4 py-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0ECB81]/15">
                 <svg
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#10B981"
+                  stroke="#0ECB81"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -206,22 +210,22 @@ export function LoginVaultScreen() {
                 <span className="font-display text-[13px] font-bold leading-[17px] text-white">
                   2. Tu dinero nunca sale de Binance
                 </span>
-                <span className="font-sans text-[12px] leading-[17px] text-[#94A39E]">
-                  El bot solo lee tus órdenes para calcular ganancias. Es
+                <span className="font-sans text-[12px] leading-[17px] text-[#848E9C]">
+                  P2P Desk solo lee tus órdenes para calcular ganancias. Es
                   imposible retirar o transferir tus fondos.
                 </span>
               </div>
             </div>
 
             {/* Pilar 3 */}
-            <div className="flex items-start gap-3.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 py-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706]/[0.18]">
+            <div className="flex items-start gap-3.5 rounded-xl border border-[#2B3139] bg-[#14181F]/90 px-4 py-3.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FCD535]/15">
                 <svg
                   width="16"
                   height="16"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#F59E0B"
+                  stroke="#FCD535"
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -237,7 +241,7 @@ export function LoginVaultScreen() {
                 <span className="font-display text-[13px] font-bold leading-[17px] text-white">
                   3. Modo Contador integrado en tu cuenta
                 </span>
-                <span className="font-sans text-[12px] leading-[17px] text-[#94A39E]">
+                <span className="font-sans text-[12px] leading-[17px] text-[#848E9C]">
                   Activa la vista para tu contador con tu contraseña cuando
                   quieras mostrar o descargar los reportes del IVA (16%).
                 </span>
@@ -247,14 +251,14 @@ export function LoginVaultScreen() {
         </div>
 
         {/* Pie de Columna Izquierda Limpio */}
-        <div className="flex w-full items-center justify-between border-t border-white/10 pt-5">
+        <div className="relative flex w-full items-center justify-between border-t border-[#2B3139] pt-5">
           <div className="flex items-center gap-2">
             <svg
               width="15"
               height="15"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#10B981"
+              stroke="#0ECB81"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -262,11 +266,11 @@ export function LoginVaultScreen() {
             >
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            <span className="font-sans text-[12px] leading-[16px] text-[#94A39E]">
+            <span className="font-sans text-[12px] leading-[16px] text-[#848E9C]">
               Tus datos financieros y contables siempre protegidos
             </span>
           </div>
-          <span className="font-sans text-[11px] font-semibold leading-[14px] text-[#6EE7B7]">
+          <span className="font-sans text-[11px] font-semibold leading-[14px] text-[#FCD535]">
             Verificación 2FA
           </span>
         </div>
@@ -316,7 +320,7 @@ export function LoginVaultScreen() {
                   Iniciar Sesión
                 </h2>
                 <p className="font-sans text-[13px] leading-[18px] text-[#4A5D58]">
-                  Ingresa tus datos de operador para acceder a tu panel P2P.
+                  Ingresa tus datos de operador para acceder a P2P Desk.
                 </p>
               </div>
             </div>
@@ -477,7 +481,7 @@ export function LoginVaultScreen() {
             {/* Enlace para Registrarse y Planes */}
             <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-3">
               <div className="flex items-center justify-center gap-1.5 text-xs text-slate-600">
-                <span>¿No tienes una cuenta de Bot P2P?</span>
+                <span>¿No tienes una cuenta en P2P Desk?</span>
                 <Link
                   href="/register"
                   className="font-bold text-[#059669] hover:underline"
@@ -502,7 +506,7 @@ export function LoginVaultScreen() {
         {/* Nota Legal Inferior */}
         <div className="flex w-full items-center justify-between">
           <span className="font-sans text-xs leading-4 text-[#526660]">
-            &copy; 2026 Bot P2P &bull; Uso Privado Autorizado
+            &copy; 2026 P2P Desk &bull; Uso Privado Autorizado
           </span>
           <span className="font-sans text-[11px] leading-[14px] text-[#526660]">
             Normas Contables Venezolanas (VEN-NIF)

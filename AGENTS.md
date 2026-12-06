@@ -116,3 +116,5 @@ Todas las operaciones usan `Decimal.js` (precisión 28, redondeo `ROUND_HALF_UP`
 5. **Identidad, Formatos y Memoria**:
    - Moneda fiduciaria `VES`, cripto `USDT`, zona horaria `America/Caracas` (`VET / UTC-4`), Bolívares con separadores de miles (`1,029.80 Bs.`).
    - Mantener actualizado `AGENTS.md` y `MEMORY.md` cada vez que cambien reglas de negocio, métricas clave o arquitectura.
+6. **Consultar Antes de Tomar Decisiones Técnicas (Obligatorio)**:
+   - **No tomar decisiones técnicas** (cambios de arquitectura, nuevas librerías o dependencias, cambios en el esquema de base de datos, contratos de API o enfoques de implementación no especificados) **sin antes preguntarle al usuario** y esperar su aprobación explícita.

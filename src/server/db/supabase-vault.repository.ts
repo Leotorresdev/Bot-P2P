@@ -5,7 +5,9 @@ import type {
   DailyTotalClosureDto,
   MerchantBadgeConfigDto,
   MerchantBadgeType,
+  OrderStatusFilter,
   ShiftClosureDto,
+  TradeTypeFilter,
 } from "@/features/p2p-ledger/schemas/p2p.schemas";
 import * as usersCredentialsRepo from "./vault/users-credentials.repository";
 import * as ordersSyncRepo from "./vault/orders-sync.repository";
@@ -87,6 +89,29 @@ export class SupabaseVaultRepository {
     }
   ): Promise<readonly StoredP2POrderRecord[]> {
     return ordersSyncRepo.getUserOrdersInRange(userId, range);
+  }
+
+  public static getPaginatedUserOrdersSql(params: {
+    readonly userId: string;
+    readonly startMs?: number | null;
+    readonly endMs?: number | null;
+    readonly tradeType: TradeTypeFilter;
+    readonly status?: OrderStatusFilter;
+    readonly bank?: string;
+    readonly page: number;
+    readonly limit: number;
+  }): Promise<ordersSyncRepo.PaginatedSqlOrdersResult | null> {
+    return ordersSyncRepo.getPaginatedUserOrdersSql(params);
+  }
+
+  public static getDistinctOrderDateLabelsSql(
+    userId: string,
+    range?: {
+      readonly startMs?: number | null;
+      readonly endMs?: number | null;
+    }
+  ): Promise<readonly string[] | null> {
+    return ordersSyncRepo.getDistinctOrderDateLabelsSql(userId, range);
   }
 
   public static getLatestOrderTimestampMs(userId: string): Promise<number> {

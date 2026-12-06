@@ -47,7 +47,7 @@ const CONNECTION_STEPS = [
     step: "2",
     title: "Elige API generada por el sistema",
     description:
-      "Selecciona 'Generada por el sistema', asigna un nombre (ej. Bot P2P) y confirma tu 2FA.",
+      "Selecciona 'Generada por el sistema', asigna un nombre (ej. P2P Desk) y confirma tu 2FA.",
   },
   {
     step: "3",
@@ -323,7 +323,7 @@ export function SecurityAndClosingsView() {
                               setConfirmUnlinkOpen((prev) => !prev);
                             }}
                             disabled={isBusy}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 dark:border-[#F6465D]/35 dark:bg-[#F6465D]/12 dark:text-[#F6465D] dark:hover:bg-[#F6465D]/20"
+                            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60 dark:border-[#F6465D]/35 dark:bg-[#F6465D]/15 dark:text-[#F6465D] dark:hover:bg-[#F6465D]/20"
                           >
                             <Unlink className="h-3.5 w-3.5" />
                             Desvincular

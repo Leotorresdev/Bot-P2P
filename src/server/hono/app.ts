@@ -139,9 +139,19 @@ function setPersistentSessionCookie(
   });
 }
 
-// 2. RequestId + No-Store Headers + Rate Limiting + Resolución Estricta de Sesión
+// 2. RequestId + Caché diferenciada (Edge CDN solo en mercado público; no-store en todo lo privado) + Timing + Sesión
+const PUBLIC_EDGE_CACHE_PATHS = new Set<string>([
+  "/api/p2p/banks",
+  "/api/p2p/chart-data",
+]);
+
 baseApp.use("*", async (c, next) => {
+  const startedAt = Date.now();
   const requestId = crypto.randomUUID();
+  const reqPath = c.req.path;
+  const isPublicEdgeCacheable =
+    c.req.method === "GET" && PUBLIC_EDGE_CACHE_PATHS.has(reqPath);
+
   c.set("requestId", requestId);
   c.header("X-Request-Id", requestId);
   c.header(
@@ -164,6 +174,7 @@ baseApp.use("*", async (c, next) => {
   } else {
     currentRecord.count += 1;
     if (currentRecord.count > 120) {
+      c.header("X-Response-Time-Ms", String(Date.now() - startedAt));
       return c.json(
         {
           error: "Demasiadas solicitudes. Por favor espera 60 segundos.",
@@ -175,41 +186,56 @@ baseApp.use("*", async (c, next) => {
   }
 
   let resolvedUser: AuthenticatedUserContext | null = null;
-  const sessionToken = getCookie(c, SESSION_COOKIE_NAME);
-  const verifiedPayload = verifySignedSessionToken(sessionToken);
+  if (!isPublicEdgeCacheable) {
+    const sessionToken = getCookie(c, SESSION_COOKIE_NAME);
+    const verifiedPayload = verifySignedSessionToken(sessionToken);
 
-  if (verifiedPayload) {
-    const roleHeader = c.req.header("x-ledger-role");
-    const effectiveRole: UserRoleType =
-      roleHeader === "AUDITOR_SENIAT" ? "AUDITOR_SENIAT" : "OPERATOR";
-    resolvedUser = {
-      id: verifiedPayload.userId,
-      email: verifiedPayload.email,
-      name: verifiedPayload.name,
-      role: effectiveRole,
-    };
-
-    // Renovación deslizante automática: si la cookie tiene >24h desde su emisión
-    // (o es un token previo de 8h), se extiende a 365 días para no cerrar sesión
-    // hasta que el dueño pulse explícitamente "Salir".
-    const reqPath = c.req.path;
-    const isAuthLifecycleEndpoint =
-      reqPath === "/api/p2p/logout" ||
-      reqPath === "/api/p2p/login-vault" ||
-      reqPath === "/api/p2p/register";
-
-    if (!isAuthLifecycleEndpoint && shouldRenewSessionToken(verifiedPayload)) {
-      const refreshedToken = createSignedSessionToken({
+    if (verifiedPayload) {
+      const roleHeader = c.req.header("x-ledger-role");
+      const effectiveRole: UserRoleType =
+        roleHeader === "AUDITOR_SENIAT" ? "AUDITOR_SENIAT" : "OPERATOR";
+      resolvedUser = {
         id: verifiedPayload.userId,
         email: verifiedPayload.email,
         name: verifiedPayload.name,
-      });
-      setPersistentSessionCookie(c, refreshedToken);
+        role: effectiveRole,
+      };
+
+      // Renovación deslizante automática: si la cookie tiene >24h desde su emisión
+      // (o es un token previo de 8h), se extiende a 365 días para no cerrar sesión
+      // hasta que el dueño pulse explícitamente "Salir".
+      const isAuthLifecycleEndpoint =
+        reqPath === "/api/p2p/logout" ||
+        reqPath === "/api/p2p/login-vault" ||
+        reqPath === "/api/p2p/register";
+
+      if (!isAuthLifecycleEndpoint && shouldRenewSessionToken(verifiedPayload)) {
+        const refreshedToken = createSignedSessionToken({
+          id: verifiedPayload.userId,
+          email: verifiedPayload.email,
+          name: verifiedPayload.name,
+        });
+        setPersistentSessionCookie(c, refreshedToken);
+      }
     }
   }
 
   c.set("user", resolvedUser);
   await next();
+
+  if (isPublicEdgeCacheable && c.res.status >= 200 && c.res.status < 300) {
+    c.res.headers.set(
+      "Cache-Control",
+      "public, max-age=5, s-maxage=12, stale-while-revalidate=25"
+    );
+    c.res.headers.set(
+      "CDN-Cache-Control",
+      "public, s-maxage=12, stale-while-revalidate=25"
+    );
+    c.res.headers.delete("Pragma");
+    c.res.headers.delete("Expires");
+  }
+  c.res.headers.set("X-Response-Time-Ms", String(Date.now() - startedAt));
 });
 
 // 3. Manejador Global de Excepciones
@@ -273,9 +299,9 @@ export const routes = baseApp
 
       setPersistentSessionCookie(c, sessionToken);
 
-      const otpauthUrl = `otpauth://totp/BotP2P:${encodeURIComponent(
+      const otpauthUrl = `otpauth://totp/P2P%20Desk:${encodeURIComponent(
         createdUser.email
-      )}?secret=${totpSecret}&issuer=BotP2P`;
+      )}?secret=${totpSecret}&issuer=P2P%20Desk`;
 
       const responseData: RegisterUserResponseDto = {
         success: true,
@@ -285,7 +311,7 @@ export const routes = baseApp
         role: "OPERATOR",
         totpSecret,
         otpauthUrl,
-        message: "Cuenta creada con éxito en Bot P2P.",
+        message: "Cuenta creada con éxito en P2P Desk.",
       };
 
       return c.json(
@@ -763,6 +789,12 @@ export const routes = baseApp
           "Content-Disposition, X-P2P-Sync-Warning";
       }
 
+      const privateNoStoreHeaders: Record<string, string> = {
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+        Pragma: "no-cache",
+        Expires: "0",
+      };
+
       if (format === "pdf") {
         const pdfBytes = await buildClosingPdfBytes(report);
         return new Response(Buffer.from(pdfBytes), {
@@ -770,6 +802,7 @@ export const routes = baseApp
           headers: {
             "Content-Type": "application/pdf",
             "Content-Disposition": `attachment; filename="${prefix}_P2P_${safeKey}.pdf"`,
+            ...privateNoStoreHeaders,
             ...extraHeaders,
           },
         });
@@ -782,6 +815,7 @@ export const routes = baseApp
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
             "Content-Disposition": `attachment; filename="${prefix}_P2P_${safeKey}.csv"`,
+            ...privateNoStoreHeaders,
             ...extraHeaders,
           },
         });
@@ -794,6 +828,7 @@ export const routes = baseApp
           "Content-Type":
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           "Content-Disposition": `attachment; filename="${prefix}_P2P_${safeKey}.xlsx"`,
+          ...privateNoStoreHeaders,
           ...extraHeaders,
         },
       });
@@ -831,6 +866,9 @@ export const routes = baseApp
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${prefix}_P2P_${safeKey}.csv"`,
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+        Pragma: "no-cache",
+        Expires: "0",
       },
     });
   })

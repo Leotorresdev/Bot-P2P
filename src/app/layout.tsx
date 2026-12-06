@@ -28,14 +28,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  applicationName: "Bot P2P",
+  applicationName: "P2P Desk",
   manifest: "/manifest.webmanifest",
-  title: "Bot P2P — Suite Contable & Fiscal SENIAT 16% (Binance C2C)",
+  title: "P2P Desk — Terminal P2P & Suite Contable Venezuela",
   description:
-    "Sistema automatizado de registro de ganancias P&L, conciliación multibancos Venezuela, control de jornadas y provisión de impuesto SENIAT.",
+    "P2P Desk: registro automatizado de ganancias P&L, conciliación multibancos Venezuela, control de jornadas y provisión fiscal SENIAT.",
   appleWebApp: {
     capable: true,
-    title: "Bot P2P",
+    title: "P2P Desk",
     statusBarStyle: "black-translucent",
   },
   formatDetection: {

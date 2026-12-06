@@ -96,7 +96,7 @@ export function TopNavigationBar() {
       {/* ================================================================= */}
       {/* BARRA SUPERIOR MÓVIL COMPACTA (< md)                              */}
       {/* ================================================================= */}
-      <header className="sticky top-0 z-30 -mx-3 -mt-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3.5 py-2.5 backdrop-blur-xl transition-colors dark:border-[#2B3139] dark:bg-[#181A20]/95 md:hidden">
+      <header className="sticky top-0 z-30 -mx-3 -mt-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3.5 py-2.5 backdrop-blur-xl transition-colors dark:border-[#2B3139] dark:bg-[#181A20]/95 sm:-mx-6 sm:-mt-6 sm:px-6 md:hidden">
         {/* Marca compacta */}
         <div className="flex min-w-0 items-center gap-2.5">
           <FinanceLogo
@@ -112,7 +112,21 @@ export function TopNavigationBar() {
           <div className="flex min-w-0 flex-col">
             <div className="flex items-center gap-1.5">
               <span className="truncate font-display text-sm font-extrabold tracking-tight text-slate-900 dark:text-[#EAECEF]">
-                {isAccountant ? "Portal Fiscal P2P" : "Bot P2P"}
+                {isAccountant ? (
+                  <>
+                    P2P{" "}
+                    <span className="text-amber-600 dark:text-[#FCD535]">
+                      Desk
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    P2P{" "}
+                    <span className="text-emerald-600 dark:text-[#FCD535]">
+                      Desk
+                    </span>
+                  </>
+                )}
               </span>
               {isAccountant ? (
                 <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-900 dark:border-[#FCD535]/40 dark:bg-[#FCD535]/15 dark:text-[#FCD535]">
@@ -195,18 +209,18 @@ export function TopNavigationBar() {
       {/* ================================================================= */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-xs dark:bg-black/70 md:hidden"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-sm dark:bg-black/70 md:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <div
-            className="w-full rounded-t-3xl border-t border-slate-200 bg-white px-4 pb-safe pt-3 shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20]"
+            className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl border-t border-slate-200 bg-white px-4 pb-safe pt-3 shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 dark:bg-[#2B3139]" />
 
             <div className="mb-3 flex items-center justify-between px-1">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#848E9C]">
-                Opciones del Bot
+                Opciones de P2P Desk
               </span>
               <button
                 type="button"
@@ -330,7 +344,9 @@ export function TopNavigationBar() {
           <div
             className={cn(
               "mx-auto grid max-w-md gap-1",
-              isResultsUnlocked ? "grid-cols-4" : "grid-cols-2"
+              isResultsUnlocked && activeTab === "RESULTS"
+                ? "grid-cols-4"
+                : "grid-cols-2"
             )}
           >
             {/* Tab 1: Mercado / Brechas */}
@@ -340,7 +356,7 @@ export function TopNavigationBar() {
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition-all active:scale-95",
                 activeTab === "MARKET_LIVE"
-                  ? "bg-slate-900/5 text-slate-950 dark:bg-[#FCD535]/12 dark:text-[#FCD535]"
+                  ? "bg-slate-900/5 text-slate-950 dark:bg-[#FCD535]/15 dark:text-[#FCD535]"
                   : "text-slate-500 dark:text-[#848E9C]"
               )}
             >
@@ -368,7 +384,7 @@ export function TopNavigationBar() {
                 "relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition-all active:scale-95",
                 activeTab === "RESULTS" &&
                   (!isResultsUnlocked || resultsSubTab === "OPERATIONS")
-                  ? "bg-slate-900/5 text-slate-950 dark:bg-[#FCD535]/12 dark:text-[#FCD535]"
+                  ? "bg-slate-900/5 text-slate-950 dark:bg-[#FCD535]/15 dark:text-[#FCD535]"
                   : "text-slate-500 dark:text-[#848E9C]"
               )}
             >
@@ -389,8 +405,8 @@ export function TopNavigationBar() {
               <span>Resultados</span>
             </button>
 
-            {/* Tabs extra solo cuando Resultados está desbloqueado */}
-            {isResultsUnlocked && (
+            {/* Tabs extra solo dentro de Resultados desbloqueado */}
+            {isResultsUnlocked && activeTab === "RESULTS" && (
               <>
                 <button
                   type="button"
@@ -402,7 +418,7 @@ export function TopNavigationBar() {
                     "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition-all active:scale-95",
                     activeTab === "RESULTS" &&
                       resultsSubTab === "VAULT_AND_CLOSINGS"
-                      ? "bg-slate-900/5 text-slate-950 dark:bg-[#FCD535]/12 dark:text-[#FCD535]"
+                      ? "bg-slate-900/5 text-slate-950 dark:bg-[#FCD535]/15 dark:text-[#FCD535]"
                       : "text-slate-500 dark:text-[#848E9C]"
                   )}
                 >
@@ -435,29 +451,33 @@ export function TopNavigationBar() {
       {/* ================================================================= */}
       {/* BARRA SUPERIOR DESKTOP (>= md)                                    */}
       {/* ================================================================= */}
-      <header className="hidden w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.05)] transition-colors dark:border-[#2B3139] dark:bg-[#181A20] dark:shadow-[0_8px_30px_-10px_rgba(0,0,0,0.6)] md:flex sm:px-6 sm:py-4">
+      <header className="desk-card-sheen hidden w-full flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.05)] transition-colors dark:border-[#2B3139] dark:bg-[#181A20] dark:shadow-[0_8px_30px_-10px_rgba(0,0,0,0.6)] md:flex sm:px-6 sm:py-4">
         {/* Izquierda: Marca + Pestañas Principales */}
         <div className="flex flex-wrap items-center gap-4 sm:gap-5">
           <div className="flex items-center gap-3">
             <FinanceLogo
               size={42}
               variant={isAccountant ? "accountant" : "finance"}
-              className={cn(
-                "h-10 w-10 shrink-0 rounded-2xl shadow-md sm:h-11 sm:w-11",
-                isAccountant
-                  ? "shadow-amber-600/20"
-                  : "shadow-emerald-600/20 dark:shadow-[#FCD535]/15"
-              )}
+              className="h-10 w-10 shrink-0 sm:h-11 sm:w-11"
             />
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <span className="font-display text-base font-extrabold tracking-tight text-slate-900 dark:text-[#EAECEF] sm:text-lg">
-                  {isAccountant ? "Portal Fiscal P2P" : "Bot P2P"}
+                  P2P{" "}
+                  <span
+                    className={cn(
+                      isAccountant
+                        ? "text-amber-600 dark:text-[#FCD535]"
+                        : "text-emerald-600 dark:text-[#FCD535]"
+                    )}
+                  >
+                    Desk
+                  </span>
                 </span>
                 {isAccountant ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 dark:border-[#FCD535]/40 dark:bg-[#FCD535]/15 dark:text-[#FCD535]">
                     <Lock className="h-3 w-3 text-amber-600 dark:text-[#FCD535]" />
-                    Rol Contador / Auditor
+                    Fiscal SENIAT
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-[#0ECB81]/30 dark:bg-[#0ECB81]/10 dark:text-[#0ECB81]">
@@ -469,7 +489,7 @@ export function TopNavigationBar() {
               <span className="text-[11px] font-medium text-slate-500 dark:text-[#848E9C]">
                 {isAccountant
                   ? "Libro Fiscal Mensual BA VEN-NIF & Provisión SENIAT"
-                  : "Terminal de Brechas Bancarias & Bóveda Operativa"}
+                  : "Terminal Profesional P2P & Bóveda Operativa"}
               </span>
             </div>
           </div>

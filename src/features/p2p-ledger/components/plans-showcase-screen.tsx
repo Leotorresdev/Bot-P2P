@@ -100,7 +100,7 @@ export function PlansShowcaseScreen() {
 
   const buildCopyText = () => {
     const lines = [
-      `Bot P2P Venezuela — Resumen de Plan Mensual`,
+      `P2P Desk Venezuela — Resumen de Plan Mensual`,
       `• ${BASE_PLAN.name}: $${pricing.baseUsd} USD / mes`,
     ];
     if (!hasPublishedSkills) {
@@ -138,14 +138,11 @@ export function PlansShowcaseScreen() {
               href="/login"
               className="flex items-center gap-3 transition-opacity hover:opacity-90"
             >
-              <FinanceLogo
-                size={38}
-                className="h-9 w-9 rounded-xl shadow-md shadow-[#0ECB81]/15"
-              />
+              <FinanceLogo size={38} className="h-9 w-9" />
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="font-display text-base font-extrabold tracking-tight text-[#EAECEF]">
-                    Bot P2P
+                    P2P <span className="text-[#FCD535]">Desk</span>
                   </span>
                   <span className="rounded-full border border-[#FCD535]/35 bg-[#FCD535]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FCD535]">
                     Planes &amp; Skills
@@ -168,7 +165,7 @@ export function PlansShowcaseScreen() {
             </Link>
             <a
               href={buildWhatsAppUrl(
-                "Hola, necesito soporte / información sobre Bot P2P Venezuela."
+                "Hola, necesito soporte / información sobre P2P Desk Venezuela."
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -761,7 +758,7 @@ export function PlansShowcaseScreen() {
 
                     <a
                       href={buildWhatsAppUrl(
-                        `Hola, quiero activar mi suscripción de Bot P2P:\n${buildCopyText()}`
+                        `Hola, quiero activar mi suscripción de P2P Desk:\n${buildCopyText()}`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -839,7 +836,7 @@ export function PlansShowcaseScreen() {
 
               <a
                 href={buildWhatsAppUrl(
-                  "Hola, vengo desde Bot P2P Venezuela y necesito soporte / información de planes."
+                  "Hola, vengo desde P2P Desk Venezuela y necesito soporte / información de planes."
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -865,7 +862,7 @@ export function PlansShowcaseScreen() {
       <footer className="border-t border-[#2B3139] bg-[#0B0E11] px-4 py-6 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-3 text-xs text-[#848E9C]">
           <span>
-            &copy; 2026 Bot P2P Venezuela &bull; Uso Privado Autorizado
+            &copy; 2026 P2P Desk Venezuela &bull; Uso Privado Autorizado
           </span>
           <span>
             Normas Contables BA VEN-NIF &bull; Zona Horaria VET (UTC-4)

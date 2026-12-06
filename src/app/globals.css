@@ -29,6 +29,10 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  .dark {
+    color-scheme: dark;
+  }
+
   .dark body {
     background-color: #0B0E11;
     color: #EAECEF;
@@ -50,4 +54,26 @@
   .pb-safe {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
+  .desk-card-sheen:not(.fixed) {
+    position: relative;
+  }
+  .desk-card-sheen::before {
+    content: "";
+    position: absolute;
+    inset-inline: 12%;
+    top: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(252, 213, 53, 0.45),
+      transparent
+    );
+  }
+}
+
+::selection {
+  background-color: rgba(252, 213, 53, 0.25);
+  color: inherit;
 }

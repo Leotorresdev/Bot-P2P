@@ -78,7 +78,7 @@ export function BrechaAlertsControl() {
     });
     if (osNotificationsEnabled && osPermState === "granted") {
       await showOsNotification({
-        title: "📈 Bot P2P — Prueba de Alerta",
+        title: "📈 P2P Desk — Prueba de Alerta",
         body: "Las notificaciones sonoras y del sistema están listas.",
         tag: "bot-p2p-test",
       });
@@ -140,7 +140,7 @@ export function BrechaAlertsControl() {
       {isOpen && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs dark:bg-black/65 sm:hidden"
+            className="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-sm dark:bg-black/65 sm:hidden"
             onClick={() => setIsOpen(false)}
           />
           <div className="fixed inset-x-3 bottom-20 z-50 max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl dark:border-[#2B3139] dark:bg-[#181A20] sm:absolute sm:inset-auto sm:right-0 sm:z-40 sm:mt-2 sm:max-h-none sm:w-[350px] sm:overflow-visible">

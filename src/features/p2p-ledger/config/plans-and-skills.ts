@@ -45,7 +45,7 @@ export const BASE_PLAN: BasePlanDefinition = {
   id: "basic-suite",
   name: "Plan Básico",
   subtitle:
-    "Todas las herramientas actuales de Bot P2P en una sola suscripción mensual, sin límites ocultos.",
+    "Todas las herramientas actuales de P2P Desk en una sola suscripción mensual, sin límites ocultos.",
   monthlyPriceUsd: "30",
   billingLabel: "por mes",
   badgeLabel: "PLAN BASE · SUITE COMPLETA",

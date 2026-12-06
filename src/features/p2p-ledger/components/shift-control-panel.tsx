@@ -132,7 +132,7 @@ export function ShiftControlPanel({
       });
       if (osNotificationsEnabled) {
         void showOsNotification({
-          title: "🟢 Bot P2P — Jornada Iniciada",
+          title: "🟢 P2P Desk — Jornada Iniciada",
           body: msg,
           tag: "bot-p2p-shift-start",
         });
@@ -171,7 +171,7 @@ export function ShiftControlPanel({
       });
       if (osNotificationsEnabled) {
         void showOsNotification({
-          title: "🔴 Bot P2P — Jornada Cerrada",
+          title: "🔴 P2P Desk — Jornada Cerrada",
           body: msg,
           tag: "bot-p2p-shift-close",
         });

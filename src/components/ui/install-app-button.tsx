@@ -46,7 +46,7 @@ export function InstallAppButton({
         type="button"
         onClick={handleClick}
         disabled={isInstalling}
-        title="Instalar Bot P2P como aplicación en tu teléfono o computadora"
+        title="Instalar P2P Desk como aplicación en tu teléfono o computadora"
         className={cn(
           variant === "pill"
             ? "inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-600 px-3.5 py-[6px] font-sans text-[11px] font-bold leading-[14px] text-white shadow-sm transition-all hover:bg-emerald-700 disabled:opacity-60"
@@ -62,7 +62,7 @@ export function InstallAppButton({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Cómo instalar Bot P2P en iPhone o iPad"
+          aria-label="Cómo instalar P2P Desk en iPhone o iPad"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={() => setShowIosGuide(false)}
         >
@@ -85,7 +85,7 @@ export function InstallAppButton({
               </div>
               <div>
                 <h3 className="font-display text-sm font-extrabold text-slate-900 dark:text-[#EAECEF]">
-                  Instalar Bot P2P en iPhone
+                  Instalar P2P Desk en iPhone
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-[#848E9C]">
                   Acceso directo desde tu pantalla de inicio

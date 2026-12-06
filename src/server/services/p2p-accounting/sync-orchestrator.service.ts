@@ -17,6 +17,7 @@ import {
   verifyBinanceApiCredentials,
 } from "./binance-c2c-client";
 import { enumerateVetDateIsosInRange } from "./vuelta-calculator";
+import { invalidateUserSummaryCache } from "./summary-cache";
 
 export class P2PSyncOrchestrator {
   private static readonly SYNC_COOLDOWN_MS = 25_000;
@@ -30,6 +31,7 @@ export class P2PSyncOrchestrator {
   public static clearUserSyncState(userId: string): void {
     this.lastSyncTimestampByUser.delete(userId);
     this.inFlightSyncByUser.delete(userId);
+    invalidateUserSummaryCache(userId);
   }
 
   public static async testBinanceConnection(userId: string): Promise<{
@@ -91,6 +93,7 @@ export class P2PSyncOrchestrator {
       if (combined.length > 0) {
         freshRecords = mapRawItemsToStoredRecords(userId, combined);
         await SupabaseVaultRepository.saveUserOrders(userId, freshRecords);
+        invalidateUserSummaryCache(userId);
       }
       this.lastSyncTimestampByUser.set(userId, Date.now());
     } catch (err) {
@@ -128,6 +131,167 @@ export class P2PSyncOrchestrator {
     });
 
     return mergedSorted.map(toMirrorOrderDto);
+  }
+
+  /**
+   * Sincronización incremental ligera (sin descargar miles de filas de vuelta desde Supabase).
+   * Usada por la ruta rápida de paginación SQL para garantizar órdenes recientes de Binance.
+   */
+  public static async ensureRecentOrdersSynced(
+    userId: string,
+    defaultStartMs?: number
+  ): Promise<void> {
+    const credential =
+      await SupabaseVaultRepository.getBinanceCredential(userId);
+    if (!credential) {
+      return;
+    }
+
+    const now = Date.now();
+    const lastSync = this.lastSyncTimestampByUser.get(userId) ?? 0;
+    if (now - lastSync < this.SYNC_COOLDOWN_MS) {
+      return;
+    }
+
+    const activeSync = this.inFlightSyncByUser.get(userId);
+    if (activeSync) {
+      await activeSync;
+      return;
+    }
+
+    await this.runIncrementalSyncJob(
+      userId,
+      credential,
+      false,
+      defaultStartMs ?? now - this.INITIAL_SYNC_WINDOW_MS
+    );
+  }
+
+  private static async runIncrementalSyncJob(
+    userId: string,
+    credential: NonNullable<
+      Awaited<ReturnType<typeof SupabaseVaultRepository.getBinanceCredential>>
+    >,
+    forceFresh: boolean,
+    fallbackStartMs: number
+  ): Promise<void> {
+    const now = Date.now();
+    const defaultEndMs = now + 60_000;
+
+    const syncJob = (async (): Promise<void> => {
+      let lockAcquired = false;
+      let latestSyncedCreateMs = 0;
+      let syncErrorMsg: string | null = null;
+
+      try {
+        if (!forceFresh) {
+          const lockState =
+            await SupabaseVaultRepository.tryAcquireDistributedSyncLock(
+              userId,
+              this.SYNC_COOLDOWN_MS
+            );
+          if (!lockState.acquired) {
+            this.lastSyncTimestampByUser.set(userId, Date.now());
+            return;
+          }
+          lockAcquired = true;
+        }
+
+        const [latestStoredMs, oldestOpenMs] = await Promise.all([
+          SupabaseVaultRepository.getLatestOrderTimestampMs(userId),
+          SupabaseVaultRepository.getOldestOpenOrderTimestampMs(
+            userId,
+            this.MAX_OPEN_ORDER_LOOKBACK_MS
+          ),
+        ]);
+
+        let syncStartMs: number;
+        if (forceFresh) {
+          syncStartMs = fallbackStartMs;
+        } else if (latestStoredMs > 0) {
+          const cursorWithOverlap = Math.max(
+            0,
+            latestStoredMs - this.INCREMENTAL_OVERLAP_MS
+          );
+          const openOrderStart =
+            oldestOpenMs !== null
+              ? Math.max(0, oldestOpenMs - 5 * 60_000)
+              : cursorWithOverlap;
+          syncStartMs = Math.max(
+            now - this.MAX_OPEN_ORDER_LOOKBACK_MS,
+            Math.min(cursorWithOverlap, openOrderStart)
+          );
+        } else {
+          syncStartMs = Math.max(
+            fallbackStartMs,
+            now - this.INITIAL_SYNC_WINDOW_MS
+          );
+        }
+
+        const { apiKey, apiSecret } = decryptBinanceCredentials(
+          credential.apiKeyEncrypted,
+          credential.iv,
+          credential.authTag
+        );
+
+        const [buyRes, sellRes] = await Promise.all([
+          fetchBinanceOrdersInRange(
+            apiKey,
+            apiSecret,
+            "BUY",
+            syncStartMs,
+            defaultEndMs
+          ),
+          fetchBinanceOrdersInRange(
+            apiKey,
+            apiSecret,
+            "SELL",
+            syncStartMs,
+            defaultEndMs
+          ),
+        ]);
+
+        const combined = [...buyRes.data, ...sellRes.data];
+        if (combined.length > 0) {
+          const freshRecords = mapRawItemsToStoredRecords(userId, combined);
+          for (const rec of freshRecords) {
+            if (rec.createTimeMs > latestSyncedCreateMs) {
+              latestSyncedCreateMs = rec.createTimeMs;
+            }
+          }
+          await SupabaseVaultRepository.saveUserOrders(userId, freshRecords);
+          invalidateUserSummaryCache(userId);
+        } else {
+          latestSyncedCreateMs = latestStoredMs;
+        }
+
+        if (!buyRes.success && buyRes.error) {
+          syncErrorMsg = buyRes.error;
+        } else if (!sellRes.success && sellRes.error) {
+          syncErrorMsg = sellRes.error;
+        }
+
+        this.lastSyncTimestampByUser.set(userId, Date.now());
+      } catch (err) {
+        syncErrorMsg = err instanceof Error ? err.message : String(err);
+        console.error(
+          "[P2PSyncOrchestrator] Error en sincronización incremental:",
+          syncErrorMsg
+        );
+      } finally {
+        if (lockAcquired) {
+          await SupabaseVaultRepository.releaseDistributedSyncLock(
+            userId,
+            latestSyncedCreateMs,
+            syncErrorMsg
+          );
+        }
+        P2PSyncOrchestrator.inFlightSyncByUser.delete(userId);
+      }
+    })();
+
+    this.inFlightSyncByUser.set(userId, syncJob);
+    await syncJob;
   }
 
   public static async getUserOrdersFromVaultOrBinance(
@@ -200,120 +364,14 @@ export class P2PSyncOrchestrator {
       return cached.map(toMirrorOrderDto);
     }
 
-    const syncJob = (async (): Promise<void> => {
-      let lockAcquired = false;
-      let latestSyncedCreateMs = 0;
-      let syncErrorMsg: string | null = null;
-
-      try {
-        if (!forceFresh) {
-          const lockState =
-            await SupabaseVaultRepository.tryAcquireDistributedSyncLock(
-              userId,
-              this.SYNC_COOLDOWN_MS
-            );
-          if (!lockState.acquired) {
-            this.lastSyncTimestampByUser.set(userId, Date.now());
-            return;
-          }
-          lockAcquired = true;
-        }
-
-        const [latestStoredMs, oldestOpenMs] = await Promise.all([
-          SupabaseVaultRepository.getLatestOrderTimestampMs(userId),
-          SupabaseVaultRepository.getOldestOpenOrderTimestampMs(
-            userId,
-            this.MAX_OPEN_ORDER_LOOKBACK_MS
-          ),
-        ]);
-
-        let syncStartMs: number;
-        if (forceFresh) {
-          syncStartMs =
-            readRange.startMs ?? now - this.INITIAL_SYNC_WINDOW_MS;
-        } else if (latestStoredMs > 0) {
-          const cursorWithOverlap = Math.max(
-            0,
-            latestStoredMs - this.INCREMENTAL_OVERLAP_MS
-          );
-          const openOrderStart =
-            oldestOpenMs !== null
-              ? Math.max(0, oldestOpenMs - 5 * 60_000)
-              : cursorWithOverlap;
-          syncStartMs = Math.max(
-            now - this.MAX_OPEN_ORDER_LOOKBACK_MS,
-            Math.min(cursorWithOverlap, openOrderStart)
-          );
-        } else {
-          syncStartMs =
-            readRange.startMs !== null
-              ? Math.max(readRange.startMs, now - this.INITIAL_SYNC_WINDOW_MS)
-              : now - this.INITIAL_SYNC_WINDOW_MS;
-        }
-
-        const { apiKey, apiSecret } = decryptBinanceCredentials(
-          credential.apiKeyEncrypted,
-          credential.iv,
-          credential.authTag
-        );
-
-        const [buyRes, sellRes] = await Promise.all([
-          fetchBinanceOrdersInRange(
-            apiKey,
-            apiSecret,
-            "BUY",
-            syncStartMs,
-            defaultEndMs
-          ),
-          fetchBinanceOrdersInRange(
-            apiKey,
-            apiSecret,
-            "SELL",
-            syncStartMs,
-            defaultEndMs
-          ),
-        ]);
-
-        const combined = [...buyRes.data, ...sellRes.data];
-        if (combined.length > 0) {
-          const freshRecords = mapRawItemsToStoredRecords(userId, combined);
-          for (const rec of freshRecords) {
-            if (rec.createTimeMs > latestSyncedCreateMs) {
-              latestSyncedCreateMs = rec.createTimeMs;
-            }
-          }
-          await SupabaseVaultRepository.saveUserOrders(userId, freshRecords);
-        } else {
-          latestSyncedCreateMs = latestStoredMs;
-        }
-
-        if (!buyRes.success && buyRes.error) {
-          syncErrorMsg = buyRes.error;
-        } else if (!sellRes.success && sellRes.error) {
-          syncErrorMsg = sellRes.error;
-        }
-
-        this.lastSyncTimestampByUser.set(userId, Date.now());
-      } catch (err) {
-        syncErrorMsg = err instanceof Error ? err.message : String(err);
-        console.error(
-          "[P2PSyncOrchestrator] Error en sincronización incremental:",
-          syncErrorMsg
-        );
-      } finally {
-        if (lockAcquired) {
-          await SupabaseVaultRepository.releaseDistributedSyncLock(
-            userId,
-            latestSyncedCreateMs,
-            syncErrorMsg
-          );
-        }
-        P2PSyncOrchestrator.inFlightSyncByUser.delete(userId);
-      }
-    })();
-
-    this.inFlightSyncByUser.set(userId, syncJob);
-    await syncJob;
+    const fallbackStartMs =
+      readRange.startMs ?? now - this.INITIAL_SYNC_WINDOW_MS;
+    await this.runIncrementalSyncJob(
+      userId,
+      credential,
+      forceFresh,
+      fallbackStartMs
+    );
 
     const resultOrders = await SupabaseVaultRepository.getUserOrdersInRange(
       userId,
@@ -477,6 +535,7 @@ export class P2PSyncOrchestrator {
 
               if (mapped.length > 0) {
                 await SupabaseVaultRepository.saveUserOrders(userId, mapped);
+                invalidateUserSummaryCache(userId);
               }
 
               const openOrdersCount = mapped.filter(

@@ -96,75 +96,79 @@ export function RegisterScreen() {
 
   return (
     <main className="flex min-h-screen w-full flex-col lg:flex-row">
-      {/* COLUMNA IZQUIERDA: Marca & Beneficios */}
-      <aside className="flex w-full shrink-0 flex-col justify-between bg-[#0B1714] px-8 py-10 lg:min-h-screen lg:w-[600px] lg:px-[52px] lg:py-12">
+      {/* COLUMNA IZQUIERDA: Marca & Beneficios (Obsidiana P2P Desk) */}
+      <aside className="relative flex w-full shrink-0 flex-col justify-between overflow-hidden bg-[#0B0E11] px-8 py-10 lg:min-h-screen lg:w-[600px] lg:px-[52px] lg:py-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(252,213,53,0.12),rgba(14,203,129,0.08)_45%,transparent_75%)] blur-2xl"
+        />
         {/* Cabecera de Marca */}
-        <div className="flex w-full items-center justify-between gap-4">
+        <div className="relative flex w-full items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <FinanceLogo
               size={40}
-              className="h-10 w-10 shadow-md shadow-emerald-500/20"
+              className="h-10 w-10 shadow-lg shadow-black/50"
             />
             <div className="flex flex-col gap-[1px]">
-              <span className="font-display text-base font-bold leading-5 text-white">
-                Bot P2P
+              <span className="font-display text-base font-extrabold leading-5 tracking-tight text-white">
+                P2P <span className="text-[#FCD535]">Desk</span>
               </span>
-              <span className="font-sans text-[11px] leading-[14px] text-[#94A39E]">
-                Control Contable &amp; Monitoreo P2P
+              <span className="font-sans text-[11px] leading-[14px] text-[#848E9C]">
+                Terminal Contable &amp; Monitoreo P2P
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full border border-[#10B981]/35 bg-[#059669]/15 px-3 py-1">
-            <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-            <span className="font-sans text-[11px] font-semibold text-[#6EE7B7]">
+          <div className="flex items-center gap-1.5 rounded-full border border-[#0ECB81]/35 bg-[#0ECB81]/10 px-3 py-1">
+            <span className="h-2 w-2 rounded-full bg-[#0ECB81]" />
+            <span className="font-sans text-[11px] font-semibold text-[#0ECB81]">
               REGISTRO DE OPERADORES
             </span>
           </div>
         </div>
 
         {/* Bloque Central */}
-        <div className="my-10 flex w-full flex-col gap-7">
+        <div className="relative my-10 flex w-full flex-col gap-7">
           <div className="flex flex-col gap-3">
-            <span className="font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-[#10B981]">
+            <span className="font-sans text-[11px] font-bold uppercase tracking-[0.08em] text-[#FCD535]">
               NUEVA CUENTA DE COMERCIANTE P2P
             </span>
             <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-white">
-              Crea tu cuenta de Bot P2P desde cero y toma el control.
+              Crea tu cuenta en P2P Desk y toma el control profesional.
             </h1>
-            <p className="text-sm leading-relaxed text-[#A7B8B2]">
+            <p className="text-sm leading-relaxed text-[#B7BDC6]">
               Registra tu perfil de operador para monitorear las brechas reales
-              de Binance, calcular el 0.163% de comisión y llevar tus cuentas
-              al día.
+              de Binance, calcular comisiones exactas y llevar tus cuentas al
+              día.
             </p>
           </div>
 
           {/* Beneficios */}
           <div className="flex flex-col gap-3.5">
-            <div className="flex items-start gap-3.5 rounded-xl border border-white/10 bg-white/[0.04] p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+            <div className="flex items-start gap-3.5 rounded-xl border border-[#2B3139] bg-[#14181F]/90 p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0ECB81]/15 text-[#0ECB81]">
                 <TrendingUp className="h-5 w-5" />
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="font-display text-sm font-bold text-white">
-                  Cálculo automático de comisiones (0.163%)
+                  Cálculo real de comisiones y vuelta
                 </span>
-                <span className="text-xs leading-relaxed text-[#94A39E]">
-                  Descuenta automáticamente la comisión de cada anuncio de
-                  compra y de venta para mostrarte tu ganancia neta exacta.
+                <span className="text-xs leading-relaxed text-[#848E9C]">
+                  Registra la comisión exacta de cada orden completada para
+                  mostrarte tu ganancia neta real en USDT y Bolívares.
                 </span>
               </div>
             </div>
 
-            <div className="flex items-start gap-3.5 rounded-xl border border-white/10 bg-white/[0.04] p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+            <div className="flex items-start gap-3.5 rounded-xl border border-[#2B3139] bg-[#14181F]/90 p-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FCD535]/15 text-[#FCD535]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="font-display text-sm font-bold text-white">
                   Protección con Google Authenticator (2FA)
                 </span>
-                <span className="text-xs leading-relaxed text-[#94A39E]">
+                <span className="text-xs leading-relaxed text-[#848E9C]">
                   Al crear tu cuenta recibirás tu llave única de Google
                   Authenticator para blindar el inicio de sesión.
                 </span>
@@ -174,9 +178,9 @@ export function RegisterScreen() {
         </div>
 
         {/* Pie de Columna Izquierda */}
-        <div className="flex w-full items-center justify-between border-t border-white/10 pt-5 text-xs text-[#94A39E]">
+        <div className="relative flex w-full items-center justify-between border-t border-[#2B3139] pt-5 text-xs text-[#848E9C]">
           <span>Tus datos financieros siempre protegidos</span>
-          <span className="font-semibold text-[#6EE7B7]">Venezuela (UTC-4)</span>
+          <span className="font-semibold text-[#FCD535]">Venezuela (UTC-4)</span>
         </div>
       </aside>
 
@@ -256,7 +260,7 @@ export function RegisterScreen() {
                     Crear Cuenta
                   </h2>
                   <p className="text-xs font-medium text-slate-500">
-                    Ingresa tus datos para registrarte como operador del bot
+                    Ingresa tus datos para registrarte en P2P Desk
                   </p>
                 </div>
               </div>
@@ -419,7 +423,7 @@ export function RegisterScreen() {
                 <span>
                   {isSubmitting
                     ? "Creando cuenta..."
-                    : "Crear Mi Cuenta en Bot P2P"}
+                    : "Crear Mi Cuenta en P2P Desk"}
                 </span>
                 <ArrowRight className="h-4 w-4" />
               </button>

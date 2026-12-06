@@ -65,7 +65,7 @@ export async function buildClosingWorkbookXlsx(
   report: ClosingReportData
 ): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Bot P2P Venezuela";
+  wb.creator = "P2P Desk";
   wb.created = new Date();
 
   const s = report.summary;
@@ -97,7 +97,7 @@ export async function buildClosingWorkbookXlsx(
   // Título Principal
   ws.mergeCells("A1:K1");
   const titleCell = ws.getCell("A1");
-  titleCell.value = `BOT P2P VENEZUELA — ${report.periodLabel.toUpperCase()}`;
+  titleCell.value = `P2P DESK — ${report.periodLabel.toUpperCase()}`;
   titleCell.font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } };
   titleCell.fill = {
     type: "pattern",
@@ -866,7 +866,7 @@ export async function buildClosingPdfBytes(
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13.5);
-  doc.text(`BOT P2P VENEZUELA - ${report.periodLabel}`, 12, 10);
+  doc.text(`P2P DESK - ${report.periodLabel}`, 12, 10);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.text(

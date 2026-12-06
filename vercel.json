@@ -8,7 +8,7 @@
   },
   "headers": [
     {
-      "source": "/api/(.*)",
+      "source": "/api/((?!p2p/banks$|p2p/chart-data$).*)",
       "headers": [
         {
           "key": "Cache-Control",

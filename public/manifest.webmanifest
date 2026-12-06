@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Bot P2P Venezuela",
-  "short_name": "Bot P2P",
-  "description": "Suite contable, monitor de brechas bancarias en vivo y control de ganancias P2P Venezuela (USDT/VES).",
+  "name": "P2P Desk",
+  "short_name": "P2P Desk",
+  "description": "P2P Desk — Suite contable, monitor de brechas bancarias en vivo y control de ganancias P2P Venezuela (USDT/VES).",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

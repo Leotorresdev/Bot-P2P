@@ -39,6 +39,13 @@ import {
   mergeChronologicalOrders,
 } from "./order-eligibility";
 import { P2PSyncOrchestrator } from "./sync-orchestrator.service";
+import { toMirrorOrderDto } from "./binance-c2c-client";
+import {
+  buildSummaryCacheKey,
+  getCachedSummary,
+  invalidateUserSummaryCache,
+  setCachedSummary,
+} from "./summary-cache";
 import {
   buildAggregatedSummaryFromClosures,
   buildDailyBreakdownAndMonthlySummary,
@@ -118,6 +125,20 @@ export class P2PShiftAndReportsService {
       month: params.month,
     });
 
+    const summaryCacheKey = buildSummaryCacheKey({
+      userId: params.userId,
+      period: params.period,
+      method: params.method,
+      date: params.date,
+      month: params.month,
+      badge: taxConfig.merchantBadge,
+      seniatTaxPercent: taxConfig.seniatTaxPercent,
+    });
+    const cachedSummary = getCachedSummary(summaryCacheKey);
+    if (cachedSummary) {
+      return cachedSummary;
+    }
+
     const isMonthQuery =
       params.period === "MONTH" ||
       Boolean(params.month && /^\d{4}-\d{2}$/.test(params.month));
@@ -158,10 +179,19 @@ export class P2PShiftAndReportsService {
           badge: taxConfig.merchantBadge,
           seniatTaxPercent: taxConfig.seniatTaxPercent,
         });
+        if (synced.isComplete) {
+          const isClosedPastMonth = targetMonth < getCurrentVetMonthIso();
+          setCachedSummary(
+            summaryCacheKey,
+            params.userId,
+            summary,
+            isClosedPastMonth ? 300_000 : 20_000
+          );
+        }
         return summary;
       }
 
-      return calculateVueltaSummary({
+      const daySummary = calculateVueltaSummary({
         orders: periodOrders,
         period: params.period,
         periodLabel: bounds.periodLabel,
@@ -169,6 +199,17 @@ export class P2PShiftAndReportsService {
         badge: taxConfig.merchantBadge,
         seniatTaxPercent: taxConfig.seniatTaxPercent,
       });
+      if (synced.isComplete) {
+        const isClosedPastDay =
+          Boolean(params.date) && params.date! < getCurrentVetDateIso();
+        setCachedSummary(
+          summaryCacheKey,
+          params.userId,
+          daySummary,
+          isClosedPastDay ? 300_000 : 20_000
+        );
+      }
+      return daySummary;
     }
 
     const allMirrorOrders =
@@ -187,7 +228,7 @@ export class P2PShiftAndReportsService {
           )
         : allMirrorOrders;
 
-    return calculateVueltaSummary({
+    const computedSummary = calculateVueltaSummary({
       orders: periodOrders,
       period: params.period,
       periodLabel: bounds.periodLabel,
@@ -195,6 +236,8 @@ export class P2PShiftAndReportsService {
       badge: taxConfig.merchantBadge,
       seniatTaxPercent: taxConfig.seniatTaxPercent,
     });
+    setCachedSummary(summaryCacheKey, params.userId, computedSummary, 20_000);
+    return computedSummary;
   }
 
   public static async getPaginatedOrders(params: {
@@ -327,6 +370,83 @@ export class P2PShiftAndReportsService {
             date: params.date,
             month: params.month,
           });
+
+    const isActiveWindow =
+      bounds.endMs === null || bounds.endMs >= Date.now() - 24 * 3_600_000;
+    if (isActiveWindow) {
+      await P2PSyncOrchestrator.ensureRecentOrdersSynced(
+        params.userId,
+        bounds.startMs ?? undefined
+      );
+    }
+
+    const hasExplicitFilter =
+      params.tradeType !== "ALL" ||
+      Boolean(params.status && params.status !== "ALL") ||
+      Boolean(params.bank && params.bank.trim() !== "");
+
+    // Ruta rápida SQL directa en PostgreSQL: lee solo las 50 filas de la página actual + conteos HEAD
+    const [sqlPage, distinctDates] = await Promise.all([
+      SupabaseVaultRepository.getPaginatedUserOrdersSql({
+        userId: params.userId,
+        startMs: bounds.startMs,
+        endMs: bounds.endMs,
+        tradeType: params.tradeType,
+        status: params.status,
+        bank: params.bank,
+        page: params.page,
+        limit: params.limit,
+      }),
+      SupabaseVaultRepository.getDistinctOrderDateLabelsSql(
+        params.userId,
+        bounds
+      ),
+    ]);
+
+    if (sqlPage && (sqlPage.totalCount > 0 || hasExplicitFilter)) {
+      const pagedItems = sqlPage.items.map(toMirrorOrderDto);
+      const dateSet = new Set<string>(distinctDates ?? []);
+      for (const ord of pagedItems) {
+        if (ord.dateLabelVet) {
+          dateSet.add(ord.dateLabelVet);
+        }
+      }
+      if (effectivePeriod === "MONTH" || params.month) {
+        const targetMonth =
+          params.month && /^\d{4}-\d{2}$/.test(params.month)
+            ? params.month
+            : getCurrentVetMonthIso();
+        const coverageList =
+          await SupabaseVaultRepository.getSyncedDayCoverage(
+            params.userId,
+            `${targetMonth}-01`,
+            `${targetMonth}-31`
+          );
+        for (const cov of coverageList.values()) {
+          if (cov.buyCount + cov.sellCount > 0) {
+            dateSet.add(formatDateIsoVe(cov.dateIsoVet));
+          }
+        }
+      }
+
+      const sortedDates = Array.from(dateSet).sort((a, b) => {
+        const isoA = a.split("/").reverse().join("-");
+        const isoB = b.split("/").reverse().join("-");
+        return isoB.localeCompare(isoA);
+      });
+
+      return {
+        items: pagedItems,
+        totalCount: sqlPage.totalCount,
+        sellCount: sqlPage.sellCount,
+        buyCount: sqlPage.buyCount,
+        completedCount: sqlPage.completedCount,
+        cancelledCount: sqlPage.cancelledCount,
+        appealCount: sqlPage.appealCount,
+        inProgressCount: sqlPage.inProgressCount,
+        availableDates: sortedDates,
+      };
+    }
 
     const allOrders = await P2PSyncOrchestrator.getUserOrdersFromVaultOrBinance(
       params.userId,
@@ -587,6 +707,7 @@ export class P2PShiftAndReportsService {
 
     await SupabaseVaultRepository.saveShiftClosure(closure);
     await SupabaseVaultRepository.clearActiveShift(userId);
+    invalidateUserSummaryCache(userId);
 
     return closure;
   }
@@ -662,6 +783,7 @@ export class P2PShiftAndReportsService {
     };
 
     await SupabaseVaultRepository.saveActiveShift(newShift);
+    invalidateUserSummaryCache(userId);
     return this.getShiftDashboardState(userId, nowVet.dateIso);
   }
 
@@ -993,8 +1115,8 @@ export class P2PShiftAndReportsService {
   }
 
   public static async unlinkBinanceVaultCredentials(userId: string) {
-    P2PSyncOrchestrator.clearUserSyncState(userId);
     await SupabaseVaultRepository.deleteBinanceCredentialAndOrders(userId);
+    P2PSyncOrchestrator.clearUserSyncState(userId);
 
     return {
       unlinked: true,
@@ -1018,7 +1140,12 @@ export class P2PShiftAndReportsService {
     userId: string,
     badge: MerchantBadgeType
   ): Promise<MerchantBadgeConfigDto> {
-    return SupabaseVaultRepository.saveMerchantBadgeConfig(userId, badge);
+    const saved = await SupabaseVaultRepository.saveMerchantBadgeConfig(
+      userId,
+      badge
+    );
+    invalidateUserSummaryCache(userId);
+    return saved;
   }
 
   public static async getUserTaxConfig(userId: string) {
@@ -1030,6 +1157,7 @@ export class P2PShiftAndReportsService {
     input: { seniatTaxPercent: number; makerFeePercent: number }
   ) {
     await SupabaseVaultRepository.saveUserTaxConfig(userId, input);
+    invalidateUserSummaryCache(userId);
     return SupabaseVaultRepository.getUserTaxConfig(userId);
   }
 }

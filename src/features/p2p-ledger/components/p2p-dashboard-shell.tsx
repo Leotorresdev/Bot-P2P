@@ -1,15 +1,10 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { ArrowLeft, KeyRound, LayoutDashboard } from "lucide-react";
 import { TopNavigationBar } from "@/features/p2p-ledger/components/top-navigation-bar";
 import { LiveMarketView } from "@/features/p2p-ledger/components/live-market-view";
-import { ResultsLockScreen } from "@/features/p2p-ledger/components/results-lock-screen";
-import { BentoModulesGrid } from "@/features/p2p-ledger/components/bento-modules-grid";
-import { LiveOperationsLedger } from "@/features/p2p-ledger/components/live-operations-ledger";
-import { SecurityAndClosingsView } from "@/features/p2p-ledger/components/security-and-closings-view";
-import { AccountantTaxView } from "@/features/p2p-ledger/components/accountant-tax-view";
-import { ClosingExportModal } from "@/features/p2p-ledger/components/closing-export-panel";
 import { ShiftBackgroundAndAlertsProvider } from "@/components/providers/shift-background-and-alerts-provider";
 import type {
   LotMethod,
@@ -21,6 +16,65 @@ import {
   getCurrentVetMonthIso,
 } from "@/lib/timezone-utc4";
 import { cn } from "@/lib/utils";
+
+function ModuleLoadingFallback() {
+  return (
+    <div className="flex min-h-[260px] w-full items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-[#2B3139] dark:bg-[#181A20]">
+      <div className="flex items-center gap-2.5 text-xs font-bold text-slate-500 dark:text-[#848E9C]">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent dark:border-[#FCD535] dark:border-t-transparent" />
+        <span>Cargando módulo...</span>
+      </div>
+    </div>
+  );
+}
+
+const ResultsLockScreen = dynamic(
+  () =>
+    import("@/features/p2p-ledger/components/results-lock-screen").then(
+      (m) => m.ResultsLockScreen
+    ),
+  { ssr: false, loading: ModuleLoadingFallback }
+);
+
+const BentoModulesGrid = dynamic(
+  () =>
+    import("@/features/p2p-ledger/components/bento-modules-grid").then(
+      (m) => m.BentoModulesGrid
+    ),
+  { ssr: false, loading: ModuleLoadingFallback }
+);
+
+const LiveOperationsLedger = dynamic(
+  () =>
+    import("@/features/p2p-ledger/components/live-operations-ledger").then(
+      (m) => m.LiveOperationsLedger
+    ),
+  { ssr: false, loading: ModuleLoadingFallback }
+);
+
+const SecurityAndClosingsView = dynamic(
+  () =>
+    import("@/features/p2p-ledger/components/security-and-closings-view").then(
+      (m) => m.SecurityAndClosingsView
+    ),
+  { ssr: false, loading: ModuleLoadingFallback }
+);
+
+const AccountantTaxView = dynamic(
+  () =>
+    import("@/features/p2p-ledger/components/accountant-tax-view").then(
+      (m) => m.AccountantTaxView
+    ),
+  { ssr: false, loading: ModuleLoadingFallback }
+);
+
+const ClosingExportModal = dynamic(
+  () =>
+    import("@/features/p2p-ledger/components/closing-export-panel").then(
+      (m) => m.ClosingExportModal
+    ),
+  { ssr: false }
+);
 
 export function P2PDashboardShell() {
   const { activeTab, resultsSubTab, setResultsSubTab, isResultsUnlocked, activeRole } =
@@ -45,7 +99,7 @@ export function P2PDashboardShell() {
   const isAccountant = activeRole === "AUDITOR_SENIAT";
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[1536px] flex-col gap-3 bg-[#F4F7F9] px-3 pb-24 pt-3 transition-colors dark:bg-[#0B0E11] sm:gap-4 sm:px-6 sm:py-6 md:pb-6">
+    <main className="mx-auto flex min-h-screen w-full max-w-[1536px] flex-col gap-3 bg-[#F4F7F9] px-3 pb-24 pt-3 transition-colors dark:bg-[#0B0E11] sm:gap-4 sm:px-6 sm:pt-6 md:pb-6">
       <ShiftBackgroundAndAlertsProvider
         buyBrechaAmount={buyBrechaAmount}
         sellBrechaAmount={sellBrechaAmount}

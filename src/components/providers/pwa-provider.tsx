@@ -44,13 +44,43 @@ export function PwaProvider() {
     setIsInstalled(isStandalone);
     setIsIosSafari(detectIosSafari());
 
-    // 1. Registrar Service Worker para habilitar instalación PWA nativa y respaldo offline
+    // 1. Registrar Service Worker y detectar actualizaciones automáticamente al volver a la app
+    let swRegistration: ServiceWorkerRegistration | null = null;
+    let lastSwCheckAt = 0;
+    let hasReloadedForUpdate = false;
+    const hadControllerOnLoad =
+      "serviceWorker" in navigator && Boolean(navigator.serviceWorker.controller);
+
+    const handleControllerChange = () => {
+      if (!hadControllerOnLoad || hasReloadedForUpdate) return;
+      hasReloadedForUpdate = true;
+      window.location.reload();
+    };
+
+    const handleVisibilityUpdate = () => {
+      if (document.visibilityState !== "visible" || !swRegistration) return;
+      const now = Date.now();
+      if (now - lastSwCheckAt < 60_000) return;
+      lastSwCheckAt = now;
+      void swRegistration.update().catch(() => {});
+    };
+
     if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        handleControllerChange
+      );
       navigator.serviceWorker
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .then((registration) => {
+          swRegistration = registration;
+          lastSwCheckAt = Date.now();
+          void registration.update().catch(() => {});
+        })
         .catch(() => {
           // Ignorar fallo silencioso en contextos no seguros o navegación privada restrictiva
         });
+      document.addEventListener("visibilitychange", handleVisibilityUpdate);
     }
 
     // 2. Capturar evento nativo de instalación en Android Chrome / Edge / Desktop
@@ -76,6 +106,13 @@ export function PwaProvider() {
     displayModeQuery.addEventListener("change", handleDisplayModeChange);
 
     return () => {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener(
+          "controllerchange",
+          handleControllerChange
+        );
+        document.removeEventListener("visibilitychange", handleVisibilityUpdate);
+      }
       window.removeEventListener(
         "beforeinstallprompt",
         handleBeforeInstallPrompt

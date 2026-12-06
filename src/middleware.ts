@@ -11,19 +11,27 @@ export async function middleware(request: NextRequest) {
     process.env.BETTER_AUTH_SECRET
   );
 
+  const noStoreValue = "no-store, no-cache, must-revalidate, proxy-revalidate";
+
   // 1. Proteger la ruta principal "/" -> Redirigir a "/login" si no hay sesión firmada válida
   if (pathname === "/" && !isAuthenticated) {
     const loginUrl = new URL("/login", request.url);
-    return NextResponse.redirect(loginUrl);
+    const res = NextResponse.redirect(loginUrl);
+    res.headers.set("Cache-Control", noStoreValue);
+    return res;
   }
 
   // 2. Si ya está autenticado y visita "/login", enviarlo directo a su panel "/"
   if (pathname === "/login" && isAuthenticated) {
     const dashboardUrl = new URL("/", request.url);
-    return NextResponse.redirect(dashboardUrl);
+    const res = NextResponse.redirect(dashboardUrl);
+    res.headers.set("Cache-Control", noStoreValue);
+    return res;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  response.headers.set("Cache-Control", noStoreValue);
+  return response;
 }
 
 export const config = {

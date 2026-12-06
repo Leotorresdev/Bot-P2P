@@ -46,7 +46,7 @@ const SUPPORT_WHATSAPP_DISPLAY = "0424-7807851";
 const SUPPORT_WHATSAPP_URL =
   "https://wa.me/584247807851?text=" +
   encodeURIComponent(
-    "Hola, acabo de probar la Demo Interactiva de Bot P2P Venezuela y quiero activar mi cuenta."
+    "Hola, acabo de probar la Demo Interactiva de P2P Desk Venezuela y quiero activar mi cuenta."
   );
 
 interface DemoBankItem {
@@ -281,14 +281,11 @@ export function InteractiveDemoScreen() {
         <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/planes" className="flex items-center gap-3">
-              <FinanceLogo
-                size={36}
-                className="h-9 w-9 rounded-xl shadow-md shadow-[#0ECB81]/15"
-              />
+              <FinanceLogo size={36} className="h-9 w-9" />
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="font-display text-base font-extrabold text-[#EAECEF]">
-                    Bot P2P
+                    P2P <span className="text-[#FCD535]">Desk</span>
                   </span>
                   <span className="rounded-full border border-[#0ECB81]/40 bg-[#0ECB81]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0ECB81]">
                     Demo Interactiva
@@ -980,7 +977,7 @@ export function InteractiveDemoScreen() {
                   <div>
                     <div className="flex items-center gap-2 text-sm font-extrabold text-[#EAECEF]">
                       <ShieldCheck className="h-5 w-5 text-[#25D366]" />
-                      <span>¿Listo para activar Bot P2P en tu cuenta?</span>
+                      <span>¿Listo para activar P2P Desk en tu cuenta?</span>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#EAECEF]/80">
                       Plan Básico completo por <strong>$30/mes</strong>. Escribe

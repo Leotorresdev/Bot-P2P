@@ -1,7 +1,11 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
 import { UTC_MINUS_4_OFFSET_MS } from "@/lib/timezone-utc4";
-import type { OrderStatusCategory } from "@/features/p2p-ledger/schemas/p2p.schemas";
+import type {
+  OrderStatusCategory,
+  OrderStatusFilter,
+  TradeTypeFilter,
+} from "@/features/p2p-ledger/schemas/p2p.schemas";
 import {
   dayCoverageMemoryCache,
   packOrderV2Metadata,
@@ -69,6 +73,347 @@ function sortChronologicalDesc(
     }
     return b.orderNumber.localeCompare(a.orderNumber);
   });
+}
+
+function mapSupabaseOrderRow(
+  row: Record<string, unknown>,
+  localMatch?: StoredP2POrderRecord
+): StoredP2POrderRecord {
+  const ordNum = String(row.order_number);
+  const unpacked = unpackOrderV2Metadata(row.cost_basis_rate_ves);
+  const label = String(row.time_vet_label);
+  const rowTimeMs = Number(row.create_time_ms ?? 0);
+  const createTimeMs =
+    rowTimeMs > 0
+      ? rowTimeMs
+      : unpacked.createTimeMs > 0
+        ? unpacked.createTimeMs
+        : localMatch?.createTimeMs ||
+          parseCreateTimeFallback(
+            label,
+            row.created_at ? String(row.created_at) : undefined
+          );
+  const rawRemoteStatus =
+    typeof row.order_status === "string" && row.order_status.trim() !== ""
+      ? row.order_status.trim()
+      : undefined;
+  const orderStatus = String(
+    (unpacked.isV2Packed && unpacked.orderStatus
+      ? rawRemoteStatus && rawRemoteStatus.toUpperCase() !== "COMPLETED"
+        ? rawRemoteStatus
+        : unpacked.orderStatus
+      : rawRemoteStatus ?? unpacked.orderStatus) ??
+      localMatch?.orderStatus ??
+      "COMPLETED"
+  );
+  const statusCategory = normalizeStatusCat(orderStatus);
+
+  const amountStr = String(row.amount_usdt ?? "0");
+  const unitPriceStr = String(row.unit_price_ves ?? "0");
+  const totalPriceVes = resolvePositiveTotalPriceVes({
+    candidates: [
+      row.total_price_ves,
+      unpacked.totalPriceVes,
+      localMatch?.totalPriceVes,
+    ],
+    amountUsdt: amountStr,
+    unitPriceVes: unitPriceStr,
+  });
+
+  return {
+    orderNumber: ordNum,
+    advNo: String(row.adv_no ?? unpacked.advNo ?? localMatch?.advNo ?? ""),
+    userId: String(row.user_id),
+    createTimeMs,
+    timeVetLabel: label,
+    tradeType: row.trade_type === "BUY" ? "BUY" : "SELL",
+    orderStatus,
+    statusCategory,
+    advertisementRole: row.advertisement_role === "TAKER" ? "TAKER" : "MAKER",
+    asset: String(row.asset || unpacked.asset || localMatch?.asset || "USDT"),
+    fiat: String(row.fiat || unpacked.fiat || localMatch?.fiat || "VES"),
+    payMethodName: String(row.pay_method_name || "Banesco"),
+    counterPartNickName: String(row.counter_part_nick_name),
+    amountUsdt: amountStr,
+    commissionUsdt: String(row.commission_usdt ?? "0"),
+    unitPriceVes: unitPriceStr,
+    totalPriceVes,
+    costBasisRateVes: unpacked.costBasisRateVes,
+  };
+}
+
+export interface PaginatedSqlOrdersResult {
+  readonly items: readonly StoredP2POrderRecord[];
+  readonly totalCount: number;
+  readonly sellCount: number;
+  readonly buyCount: number;
+  readonly completedCount: number;
+  readonly cancelledCount: number;
+  readonly appealCount: number;
+  readonly inProgressCount: number;
+}
+
+/**
+ * Paginación SQL directa en PostgreSQL para evitar bajar miles de filas a Node.js
+ * cuando solo se necesitan 50 filas de la página actual y contadores exactos.
+ * Devuelve `null` si el esquema es legacy o si falla Supabase (activando fallback seguro).
+ */
+export async function getPaginatedUserOrdersSql(params: {
+  readonly userId: string;
+  readonly startMs?: number | null;
+  readonly endMs?: number | null;
+  readonly tradeType: TradeTypeFilter;
+  readonly status?: OrderStatusFilter;
+  readonly bank?: string;
+  readonly page: number;
+  readonly limit: number;
+}): Promise<PaginatedSqlOrdersResult | null> {
+  if (vaultSchemaFlags.p2pOrdersHasV2Columns === false) {
+    return null;
+  }
+
+  const startMs =
+    typeof params.startMs === "number" && Number.isFinite(params.startMs)
+      ? params.startMs
+      : null;
+  const endMs =
+    typeof params.endMs === "number" && Number.isFinite(params.endMs)
+      ? params.endMs
+      : null;
+  const bankClean = params.bank?.trim() ?? "";
+  const escapedBank = bankClean.replace(/[\\%_]/g, "\\$&");
+  const page = Math.max(1, params.page);
+  const limit = Math.max(1, Math.min(params.limit, 200));
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+
+  try {
+    let pageBuilder = supabase
+      .from("p2p_orders")
+      .select("*", { count: "exact" })
+      .eq("user_id", params.userId);
+    if (startMs !== null) {
+      pageBuilder = pageBuilder.gte("create_time_ms", startMs);
+    }
+    if (endMs !== null) {
+      pageBuilder = pageBuilder.lte("create_time_ms", endMs);
+    }
+    if (params.tradeType !== "ALL") {
+      pageBuilder = pageBuilder.eq("trade_type", params.tradeType);
+    }
+    if (params.status && params.status !== "ALL") {
+      pageBuilder = pageBuilder.eq("status_category", params.status);
+    }
+    if (escapedBank !== "") {
+      pageBuilder = pageBuilder.ilike("pay_method_name", `%${escapedBank}%`);
+    }
+
+    const pageQuery = pageBuilder
+      .order("create_time_ms", { ascending: false })
+      .order("order_number", { ascending: false })
+      .range(from, to);
+
+    const countQuery = async (opts: {
+      readonly overrideTradeType?: "BUY" | "SELL";
+      readonly overrideStatus?: OrderStatusCategory;
+    }): Promise<{
+      readonly count: number | null;
+      readonly error: unknown;
+      readonly useTotalCount?: boolean;
+    }> => {
+      if (opts.overrideTradeType && params.tradeType !== "ALL") {
+        return params.tradeType === opts.overrideTradeType
+          ? { count: null, error: null, useTotalCount: true }
+          : { count: 0, error: null };
+      }
+      if (opts.overrideStatus && params.status && params.status !== "ALL") {
+        return params.status === opts.overrideStatus
+          ? { count: null, error: null, useTotalCount: true }
+          : { count: 0, error: null };
+      }
+
+      let q = supabase
+        .from("p2p_orders")
+        .select("order_number", { count: "exact", head: true })
+        .eq("user_id", params.userId);
+      if (startMs !== null) {
+        q = q.gte("create_time_ms", startMs);
+      }
+      if (endMs !== null) {
+        q = q.lte("create_time_ms", endMs);
+      }
+      const effectiveTrade =
+        opts.overrideTradeType ??
+        (params.tradeType !== "ALL" ? params.tradeType : undefined);
+      if (effectiveTrade) {
+        q = q.eq("trade_type", effectiveTrade);
+      }
+      const effectiveStatus =
+        opts.overrideStatus ??
+        (params.status && params.status !== "ALL" ? params.status : undefined);
+      if (effectiveStatus) {
+        q = q.eq("status_category", effectiveStatus);
+      }
+      if (escapedBank !== "") {
+        q = q.ilike("pay_method_name", `%${escapedBank}%`);
+      }
+
+      const res = await q;
+      return { count: res.count, error: res.error };
+    };
+
+    const [
+      pageRes,
+      sellRes,
+      buyRes,
+      completedRes,
+      cancelledRes,
+      appealRes,
+      inProgressRes,
+    ] = await Promise.all([
+      pageQuery,
+      countQuery({ overrideTradeType: "SELL" }),
+      countQuery({ overrideTradeType: "BUY" }),
+      countQuery({ overrideStatus: "COMPLETED" }),
+      countQuery({ overrideStatus: "CANCELLED" }),
+      countQuery({ overrideStatus: "IN_APPEAL" }),
+      countQuery({ overrideStatus: "IN_PROGRESS" }),
+    ]);
+
+    const anyCountError =
+      sellRes.error ||
+      buyRes.error ||
+      completedRes.error ||
+      cancelledRes.error ||
+      appealRes.error ||
+      inProgressRes.error;
+    if (anyCountError) {
+      return null;
+    }
+
+    const isOutOfRangeError =
+      pageRes.error &&
+      typeof pageRes.error === "object" &&
+      "code" in pageRes.error &&
+      (pageRes.error as { code?: string }).code === "PGRST103";
+
+    if (pageRes.error && !isOutOfRangeError) {
+      return null;
+    }
+
+    if (vaultSchemaFlags.p2pOrdersHasV2Columns === null) {
+      vaultSchemaFlags.p2pOrdersHasV2Columns = true;
+    }
+
+    let totalCount = pageRes.count ?? 0;
+    let items: StoredP2POrderRecord[] = [];
+
+    if (isOutOfRangeError) {
+      // Página fuera de rango: obtener el total real mediante HEAD ligero sin caer a full-table scan
+      let totalHeadQuery = supabase
+        .from("p2p_orders")
+        .select("order_number", { count: "exact", head: true })
+        .eq("user_id", params.userId);
+      if (startMs !== null) {
+        totalHeadQuery = totalHeadQuery.gte("create_time_ms", startMs);
+      }
+      if (endMs !== null) {
+        totalHeadQuery = totalHeadQuery.lte("create_time_ms", endMs);
+      }
+      if (params.tradeType !== "ALL") {
+        totalHeadQuery = totalHeadQuery.eq("trade_type", params.tradeType);
+      }
+      if (params.status && params.status !== "ALL") {
+        totalHeadQuery = totalHeadQuery.eq("status_category", params.status);
+      }
+      if (escapedBank !== "") {
+        totalHeadQuery = totalHeadQuery.ilike(
+          "pay_method_name",
+          `%${escapedBank}%`
+        );
+      }
+      const totalHeadRes = await totalHeadQuery;
+      if (totalHeadRes.error) {
+        return null;
+      }
+      totalCount = totalHeadRes.count ?? 0;
+    } else {
+      const rows = (pageRes.data ?? []) as Array<Record<string, unknown>>;
+      items = rows.map((row) => mapSupabaseOrderRow(row));
+      totalCount = pageRes.count ?? items.length;
+    }
+
+    return {
+      items,
+      totalCount,
+      sellCount: sellRes.useTotalCount ? totalCount : (sellRes.count ?? 0),
+      buyCount: buyRes.useTotalCount ? totalCount : (buyRes.count ?? 0),
+      completedCount: completedRes.useTotalCount
+        ? totalCount
+        : (completedRes.count ?? 0),
+      cancelledCount: cancelledRes.useTotalCount
+        ? totalCount
+        : (cancelledRes.count ?? 0),
+      appealCount: appealRes.useTotalCount
+        ? totalCount
+        : (appealRes.count ?? 0),
+      inProgressCount: inProgressRes.useTotalCount
+        ? totalCount
+        : (inProgressRes.count ?? 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Obtiene las fechas calendario VET (`DD/MM/YYYY`) con órdenes dentro de un rango
+ * usando únicamente la columna ligera `time_vet_label` (para chips de fecha en Modo Contador).
+ */
+export async function getDistinctOrderDateLabelsSql(
+  userId: string,
+  range?: {
+    readonly startMs?: number | null;
+    readonly endMs?: number | null;
+  }
+): Promise<readonly string[] | null> {
+  if (vaultSchemaFlags.p2pOrdersHasV2Columns === false) {
+    return null;
+  }
+
+  try {
+    let q = supabase
+      .from("p2p_orders")
+      .select("time_vet_label")
+      .eq("user_id", userId);
+    if (typeof range?.startMs === "number" && Number.isFinite(range.startMs)) {
+      q = q.gte("create_time_ms", range.startMs);
+    }
+    if (typeof range?.endMs === "number" && Number.isFinite(range.endMs)) {
+      q = q.lte("create_time_ms", range.endMs);
+    }
+
+    const { data, error } = await q
+      .order("create_time_ms", { ascending: false })
+      .limit(2500);
+
+    if (error || !data) {
+      return null;
+    }
+
+    const uniqueDates = new Set<string>();
+    for (const row of data as Array<{ time_vet_label?: unknown }>) {
+      const label =
+        typeof row.time_vet_label === "string" ? row.time_vet_label : "";
+      const datePart = label.split(",")[0]?.trim() ?? "";
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(datePart)) {
+        uniqueDates.add(datePart);
+      }
+    }
+    return Array.from(uniqueDates);
+  } catch {
+    return null;
+  }
 }
 
 export async function getUserOrders(
