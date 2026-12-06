@@ -48,6 +48,9 @@
 8. **Modularización de servicios monolíticos**:
    - `src/server/db/supabase-vault.repository.ts` (2,335 líneas → fachada ~225 líneas sobre `src/server/db/vault/*`: `vault.types.ts`, `vault-local-store.ts`, `users-credentials.repository.ts`, `orders-sync.repository.ts`, `tax-badge.repository.ts`, `shifts-closings.repository.ts`).
    - `src/server/services/p2p-accounting.service.ts` (2,847 líneas → fachada ~225 líneas sobre `src/server/services/p2p-accounting/*`: `decimal-utils.ts`, `order-eligibility.ts`, `vuelta-calculator.ts`, `binance-c2c-client.ts`, `sync-orchestrator.service.ts`, `shift-and-reports.service.ts`).
+9. **`next/font/google` fallando en Vercel con `TypeError: Cannot read properties of null (reading '1')` (`loader.js:122`)**:
+   - *Causa*: Google Fonts sirve ocasionalmente URLs sin extensión (`/l/font?kit=...` en vez de `.woff2`), haciendo que `/\.(woff|woff2|eot|ttf|otf)$/.exec(url)[1]` falle durante `next build` en Vercel.
+   - *Prevención*: Usar exclusivamente `next/font/local` con los `.woff2` auto-hospedados en `src/app/fonts/` (`plus-jakarta-sans-latin.woff2` y `jetbrains-mono-latin.woff2`).
 
 ---
 
