@@ -277,5 +277,5 @@ GRANT ALL ON TABLE public.p2p_sync_day_coverage TO service_role;
 -- SELECT cron.schedule(
 --   'collect-p2p-hourly-candles-24-7',
 --   '*/5 * * * *',
---   $$ SELECT net.http_get(url := 'https://bot-p2-p.vercel.app/api/p2p/collect-candles'); $$
+--   $$ SELECT net.http_get(url := 'https://p2p-desk-00.vercel.app/api/p2p/collect-candles'); $$
 -- );

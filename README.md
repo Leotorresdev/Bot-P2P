@@ -84,7 +84,7 @@ npm run dev
 ```
 
 Abre tu navegador en:
-👉 En producción (Vercel): **[https://bot-p2-p.vercel.app](https://bot-p2-p.vercel.app)**
+👉 En producción (Vercel): **[https://p2p-desk-00.vercel.app](https://p2p-desk-00.vercel.app)**
 👉 En entorno local: **[http://localhost:3000](http://localhost:3000)**
 
 ---

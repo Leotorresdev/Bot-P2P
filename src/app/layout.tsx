@@ -29,6 +29,9 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "https://p2p-desk-00.vercel.app"
+  ),
   applicationName: "P2P Desk",
   manifest: "/manifest.webmanifest",
   title: "P2P Desk — Terminal P2P & Suite Contable Venezuela",

@@ -23,13 +23,13 @@ function signTokenNode(
 
 test("isAllowedOrigin rechaza dominios ajenos *.vercel.app y acepta solo orígenes en lista blanca", () => {
   const prodOpts = {
-    appUrl: "https://bot-p2-p.vercel.app",
-    vercelProductionUrl: "bot-p2-p.vercel.app",
-    requestUrl: "https://bot-p2-p.vercel.app/api/p2p/summary",
+    appUrl: "https://p2p-desk-00.vercel.app",
+    vercelProductionUrl: "p2p-desk-00.vercel.app",
+    requestUrl: "https://p2p-desk-00.vercel.app/api/p2p/summary",
     nodeEnv: "production",
   };
 
-  assert.equal(isAllowedOrigin("https://bot-p2-p.vercel.app", prodOpts), true);
+  assert.equal(isAllowedOrigin("https://p2p-desk-00.vercel.app", prodOpts), true);
   assert.equal(isAllowedOrigin("https://atacante.vercel.app", prodOpts), false);
   assert.equal(isAllowedOrigin("https://evil.com", prodOpts), false);
   assert.equal(isAllowedOrigin("http://localhost:3000", prodOpts), false);
