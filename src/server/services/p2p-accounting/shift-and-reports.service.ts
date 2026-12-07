@@ -534,7 +534,22 @@ export class P2PShiftAndReportsService {
     }
 
     const taxConfig = await SupabaseVaultRepository.getUserTaxConfig(userId);
-    const lastShift = dayShifts[dayShifts.length - 1];
+    const recomputedDayShifts = dayShifts.map((s) =>
+      s.orders.length > 0
+        ? {
+            ...s,
+            summary: calculateVueltaSummary({
+              orders: s.orders,
+              period: "TODAY",
+              periodLabel: s.summary.periodLabel,
+              method: "FIFO",
+              badge: s.merchantBadge,
+              seniatTaxPercent: taxConfig.seniatTaxPercent,
+            }),
+          }
+        : s
+    );
+    const lastShift = recomputedDayShifts[recomputedDayShifts.length - 1];
     const effectiveBadge =
       lastShift?.merchantBadge ?? taxConfig.merchantBadge;
     const badgeMeta = MERCHANT_BADGE_META[effectiveBadge];
@@ -543,13 +558,13 @@ export class P2PShiftAndReportsService {
     const monthIsoVet = dateIsoVet.slice(0, 7);
 
     const mergedOrders = mergeChronologicalOrders(
-      dayShifts.map((s) => s.orders)
+      recomputedDayShifts.map((s) => s.orders)
     );
 
-    const periodLabel = `Cierre Total del Día: ${dateLabelVet} (${dayShifts.length} ${dayShifts.length === 1 ? "jornada" : "jornadas"})`;
+    const periodLabel = `Cierre Total del Día: ${dateLabelVet} (${recomputedDayShifts.length} ${recomputedDayShifts.length === 1 ? "jornada" : "jornadas"})`;
 
     const summary = buildAggregatedSummaryFromClosures({
-      summaries: dayShifts.map((s) => s.summary),
+      summaries: recomputedDayShifts.map((s) => s.summary),
       orders: mergedOrders,
       period: "DAY",
       periodLabel,
@@ -557,7 +572,7 @@ export class P2PShiftAndReportsService {
       seniatTaxPercent: taxConfig.seniatTaxPercent,
     });
 
-    const shiftsMeta: ShiftDigestMetaDto[] = dayShifts.map((s) => ({
+    const shiftsMeta: ShiftDigestMetaDto[] = recomputedDayShifts.map((s) => ({
       id: s.id,
       shiftNumber: s.shiftNumber,
       startTimeVetLabel: s.startTimeVetLabel,

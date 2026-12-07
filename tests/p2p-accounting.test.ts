@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { P2POrderRowDto } from "@/features/p2p-ledger/schemas/p2p.schemas";
 import {
+  calculateOrderPagoMovilFee,
   formatPayMethodLabel,
   getBinanceAppOrderUsdtDecimal,
   getPayMethodBadgeStyle,
+  isStrictPagoMovilMethod,
   matchesPayMethodQuery,
   resolvePayMethodSqlPatterns,
 } from "@/lib/format-currency";
@@ -395,4 +397,116 @@ test("formatPayMethodLabel y matchesPayMethodQuery normalizan bancos venezolanos
     "Venezuela",
     "BancoDeVenezuela",
   ]);
+  assert.equal(formatPayMethodLabel("BBVABank"), "Provincial");
+});
+
+test("Comisión BCV Pago Móvil (0.30% mín. 14 Bs.): aplica solo a BUY + Pago Móvil exclusivo desde 01/12/2026 y se suma a Comisión Total", () => {
+  // 1. Antes del 01/12/2026 (30/11/2026): NO aplica
+  const novBuyPm = makeOrder({
+    orderNumber: "PM-NOV",
+    dateIsoVet: "2026-11-30",
+    monthIsoVet: "2026-11",
+    tradeType: "BUY",
+    payMethodName: "PagoMovil",
+    unitPriceVes: "1000.00",
+    amountUsdt: "100.00",
+    totalPriceVes: "100000.00",
+    commissionUsdt: "0.2000",
+  });
+  assert.equal(calculateOrderPagoMovilFee(novBuyPm).applied, false);
+  assert.equal(calculateOrderPagoMovilFee(novBuyPm).feeVes.toFixed(2), "0.00");
+
+  // 2. Desde 01/12/2026 en VENTA por Pago Móvil: NO aplica (lo paga la contraparte)
+  const decSellPm = makeOrder({
+    orderNumber: "PM-SELL",
+    dateIsoVet: "2026-12-02",
+    monthIsoVet: "2026-12",
+    tradeType: "SELL",
+    payMethodName: "PagoMovil",
+    unitPriceVes: "1010.00",
+    amountUsdt: "100.00",
+    totalPriceVes: "101000.00",
+    commissionUsdt: "0.2000",
+  });
+  assert.equal(calculateOrderPagoMovilFee(decSellPm).applied, false);
+
+  // 3. Desde 01/12/2026 en COMPRA por Banesco, Provincial o mixta ("Banesco,PagoMovil"): NO aplica
+  assert.equal(isStrictPagoMovilMethod("PagoMovil"), true);
+  assert.equal(isStrictPagoMovilMethod("Pago Móvil"), true);
+  assert.equal(isStrictPagoMovilMethod("Banesco,PagoMovil"), false);
+  assert.equal(isStrictPagoMovilMethod("Banesco"), false);
+  assert.equal(isStrictPagoMovilMethod("Provincial"), false);
+
+  const decBuyBanesco = makeOrder({
+    orderNumber: "BAN-BUY",
+    dateIsoVet: "2026-12-02",
+    monthIsoVet: "2026-12",
+    tradeType: "BUY",
+    payMethodName: "Banesco",
+    unitPriceVes: "1000.00",
+    amountUsdt: "100.00",
+    totalPriceVes: "100000.00",
+    commissionUsdt: "0.2000",
+  });
+  assert.equal(calculateOrderPagoMovilFee(decBuyBanesco).applied, false);
+
+  // 4. Piso mínimo BCV de 14.00 Bs. cuando totalBs < 4,666.67 Bs. (ej. 3,000 Bs. -> 0.30% = 9 Bs. < 14 Bs. => cobra 14.00 Bs.)
+  const smallBuyPm = makeOrder({
+    orderNumber: "PM-SMALL",
+    dateIsoVet: "2026-12-01",
+    monthIsoVet: "2026-12",
+    tradeType: "BUY",
+    payMethodName: "Pago Móvil",
+    unitPriceVes: "1000.00",
+    amountUsdt: "3.00",
+    totalPriceVes: "3000.00",
+    commissionUsdt: "0.0000",
+  });
+  const smallFee = calculateOrderPagoMovilFee(smallBuyPm);
+  assert.equal(smallFee.applied, true);
+  assert.equal(smallFee.feeVes.toFixed(2), "14.00");
+  assert.equal(smallFee.feeUsdt.toFixed(4), "0.0140");
+
+  // 5. Orden estándar BUY + PagoMovil >= 01/12/2026: 100 USDT @ 1,000 Bs = 100,000 Bs -> 0.30% = 300.00 Bs = 0.3000 USDT
+  const decBuyPm = makeOrder({
+    orderNumber: "PM-BUY-100",
+    dateIsoVet: "2026-12-02",
+    monthIsoVet: "2026-12",
+    tradeType: "BUY",
+    payMethodName: "PagoMovil",
+    unitPriceVes: "1000.00",
+    amountUsdt: "100.00",
+    totalPriceVes: "100000.00",
+    commissionUsdt: "0.2000",
+  });
+  const stdFee = calculateOrderPagoMovilFee(decBuyPm);
+  assert.equal(stdFee.applied, true);
+  assert.equal(stdFee.feeVes.toFixed(2), "300.00");
+  assert.equal(stdFee.feeUsdt.toFixed(4), "0.3000");
+
+  // 6. Integración en calculateVueltaSummary:
+  // Compra 100 USDT @ 1,000 Bs (PagoMovil, comm Binance 0.20 + PM 0.30 USDT)
+  // Venta  100 USDT @ 1,010 Bs (PagoMovil, comm Binance 0.20 + PM 0.00 USDT)
+  // Bruta = 1.00 USDT (1,000 Bs) | Com. Total = 0.40 (Bin) + 0.30 (PM) = 0.70 USDT (700 Bs) | Neta = 0.30 USDT (300 Bs)
+  // Volumen comprado App Binance intacto = 99.80 USDT
+  const summary = calculateVueltaSummary({
+    orders: [decBuyPm, decSellPm],
+    period: "DAY",
+    periodLabel: "Día 02/12/2026",
+    method: "FIFO",
+    badge: "BRONZE",
+    seniatTaxPercent: 16,
+  });
+
+  assert.equal(summary.totalBoughtUsdt, "99.80");
+  assert.equal(summary.totalSoldUsdt, "100.20");
+  assert.equal(summary.grossProfitUsdt, "1.00");
+  assert.equal(summary.binanceCommissionUsdt, "0.40");
+  assert.equal(summary.pagoMovilCommissionUsdt, "0.30");
+  assert.equal(summary.pagoMovilCommissionVes, "300.00");
+  assert.equal(summary.pagoMovilBuyCount, 1);
+  assert.equal(summary.volumeCommissionUsdt, "0.70");
+  assert.equal(summary.volumeCommissionVes, "700.00");
+  assert.equal(summary.netProfitUsdt, "0.30");
+  assert.equal(summary.netProfitVes, "300.00");
 });

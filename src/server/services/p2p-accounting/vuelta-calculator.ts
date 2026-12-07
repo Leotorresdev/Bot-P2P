@@ -7,7 +7,10 @@ import {
   type PeriodFilter,
   type PnlSummaryDto,
 } from "@/features/p2p-ledger/schemas/p2p.schemas";
-import { getBinanceAppOrderUsdtDecimal } from "@/lib/format-currency";
+import {
+  calculateOrderPagoMovilFee,
+  getBinanceAppOrderUsdtDecimal,
+} from "@/lib/format-currency";
 import {
   UTC_MINUS_4_OFFSET_MS,
   formatDateIsoVe,
@@ -40,6 +43,10 @@ export interface WeightedOrderTotals {
   readonly exactBoughtUsdtForAvg: Decimal;
   /** Comisión real exacta reportada por Binance sumada de cada orden elegible (Σ commissionUsdt) */
   readonly totalBinanceCommissionUsdt: Decimal;
+  /** Comisión bancaria BCV de Pago Móvil (0.30% mín. 14 Bs.) en órdenes BUY elegibles desde 01/12/2026 */
+  readonly totalPagoMovilCommissionVes: Decimal;
+  readonly totalPagoMovilCommissionUsdt: Decimal;
+  readonly pagoMovilBuyCount: number;
   /** Promedio ponderado exacto de venta SIN comisión ni truncado: Σ(Bs venta) ÷ Σ(Bs venta ÷ precioUnitario) */
   readonly activeAvgSell: Decimal;
   /** Promedio ponderado exacto de compra SIN comisión ni truncado: Σ(Bs compra) ÷ Σ(Bs compra ÷ precioUnitario) */
@@ -77,6 +84,9 @@ export function calculateWeightedOrderTotals(
   let exactSoldUsdtForAvg = new Decimal(0);
   let exactBoughtUsdtForAvg = new Decimal(0);
   let totalBinanceCommissionUsdt = new Decimal(0);
+  let totalPagoMovilCommissionVes = new Decimal(0);
+  let totalPagoMovilCommissionUsdt = new Decimal(0);
+  let pagoMovilBuyCount = 0;
 
   let completedSellCount = 0;
   let completedBuyCount = 0;
@@ -127,6 +137,17 @@ export function calculateWeightedOrderTotals(
       totalBoughtVes = totalBoughtVes.plus(totalBs);
       exactBoughtUsdtForAvg = exactBoughtUsdtForAvg.plus(exactUsdtNoComm);
       totalBinanceCommissionUsdt = totalBinanceCommissionUsdt.plus(comm);
+
+      const pmFee = calculateOrderPagoMovilFee(order);
+      if (pmFee.applied) {
+        pagoMovilBuyCount += 1;
+        totalPagoMovilCommissionVes = totalPagoMovilCommissionVes.plus(
+          pmFee.feeVes
+        );
+        totalPagoMovilCommissionUsdt = totalPagoMovilCommissionUsdt.plus(
+          pmFee.feeUsdt
+        );
+      }
     }
   }
 
@@ -145,6 +166,9 @@ export function calculateWeightedOrderTotals(
     exactSoldUsdtForAvg,
     exactBoughtUsdtForAvg,
     totalBinanceCommissionUsdt,
+    totalPagoMovilCommissionVes,
+    totalPagoMovilCommissionUsdt,
+    pagoMovilBuyCount,
     activeAvgSell,
     activeAvgBuy,
     completedSellCount,
@@ -192,6 +216,9 @@ export function calculateVueltaSummary(params: {
     exactBoughtUsdtForAvg,
     exactSoldUsdtForAvg,
     totalBinanceCommissionUsdt,
+    totalPagoMovilCommissionVes,
+    totalPagoMovilCommissionUsdt,
+    pagoMovilBuyCount,
     activeAvgSell,
     activeAvgBuy,
     completedSellCount,
@@ -234,13 +261,20 @@ export function calculateVueltaSummary(params: {
     ? grossProfitBs.div(activeAvgBuy)
     : new Decimal(0);
 
-  // 5. Volumen Total Movido (exacto App Binance) y Comisión Real de Binance (sumada de cada orden, 1 sola vez)
+  // 5. Volumen Total Movido (exacto App Binance) y Comisión Total (Binance + Pago Móvil 0.30% en compras >= 01/12/2026)
   const totalVolumeUsdt = totalSoldUsdt.plus(totalBoughtUsdt);
-  const volumeCommissionUsdt = totalBinanceCommissionUsdt;
   const rateForCommissionBs = activeAvgBuy.gt(0) ? activeAvgBuy : activeAvgSell;
-  const volumeCommissionBs = volumeCommissionUsdt.mul(rateForCommissionBs);
+  const binanceCommissionUsdt = totalBinanceCommissionUsdt;
+  const binanceCommissionBs = binanceCommissionUsdt.mul(rateForCommissionBs);
+  const pagoMovilCommissionUsdt = totalPagoMovilCommissionUsdt;
+  const pagoMovilCommissionBs = totalPagoMovilCommissionVes;
 
-  // 6. Ganancia Neta Real Final (descontando Comisión Real Binance una única vez)
+  const volumeCommissionUsdt = binanceCommissionUsdt.plus(
+    pagoMovilCommissionUsdt
+  );
+  const volumeCommissionBs = binanceCommissionBs.plus(pagoMovilCommissionBs);
+
+  // 6. Ganancia Neta Real Final (descontando Comisión Total: Binance + Pago Móvil)
   const netProfitUsdt = grossProfitUsdt.minus(volumeCommissionUsdt);
   const netProfitBs = grossProfitBs.minus(volumeCommissionBs);
 
@@ -287,6 +321,11 @@ export function calculateVueltaSummary(params: {
     grossProfitUsdt: grossProfitUsdt.toFixed(2),
     volumeCommissionUsdt: volumeCommissionUsdt.toFixed(2),
     volumeCommissionVes: formatDecimalMoney(volumeCommissionBs, 2),
+    binanceCommissionUsdt: binanceCommissionUsdt.toFixed(2),
+    binanceCommissionVes: formatDecimalMoney(binanceCommissionBs, 2),
+    pagoMovilCommissionUsdt: pagoMovilCommissionUsdt.toFixed(2),
+    pagoMovilCommissionVes: formatDecimalMoney(pagoMovilCommissionBs, 2),
+    pagoMovilBuyCount,
     netProfitUsdt: netProfitUsdt.toFixed(2),
     netProfitVes: formatDecimalMoney(netProfitBs, 2),
     isNetProfitNegative: netProfitUsdt.lt(0),
@@ -309,7 +348,7 @@ export function calculateVueltaSummary(params: {
     exemptCapitalVes: formatDecimalMoney(totalBoughtVes, 2),
     currentWacCostVes: activeAvgBuy.toFixed(2),
     availableVaultUsdt: formatDecimalMoney(pendingUsdtDec, 2),
-    totalBinanceFeesUsdt: volumeCommissionUsdt.toFixed(2),
+    totalBinanceFeesUsdt: binanceCommissionUsdt.toFixed(2),
     nextClosingTimeVet: "Cierre Manual",
     lastSyncSecondsAgo: 2,
     workingCapitalUsdt: formatDecimalMoney(totalVolumeUsdt, 2),
@@ -355,6 +394,11 @@ export function buildAggregatedSummaryFromClosures(params: {
   let grossProfitUsdt = new Decimal(0);
   let volumeCommissionUsdt = new Decimal(0);
   let volumeCommissionBs = new Decimal(0);
+  let binanceCommissionUsdt = new Decimal(0);
+  let binanceCommissionBs = new Decimal(0);
+  let pagoMovilCommissionUsdt = new Decimal(0);
+  let pagoMovilCommissionBs = new Decimal(0);
+  let summaryPagoMovilBuyCount = 0;
   let netProfitUsdt = new Decimal(0);
   let netProfitBs = new Decimal(0);
 
@@ -385,6 +429,19 @@ export function buildAggregatedSummaryFromClosures(params: {
     volumeCommissionBs = volumeCommissionBs.plus(
       parseSafeDecimal(s.volumeCommissionVes)
     );
+    const sPmUsdt = parseSafeDecimal(s.pagoMovilCommissionUsdt);
+    const sPmBs = parseSafeDecimal(s.pagoMovilCommissionVes);
+    const sBinUsdt = s.binanceCommissionUsdt
+      ? parseSafeDecimal(s.binanceCommissionUsdt)
+      : Decimal.max(0, parseSafeDecimal(s.volumeCommissionUsdt).minus(sPmUsdt));
+    const sBinBs = s.binanceCommissionVes
+      ? parseSafeDecimal(s.binanceCommissionVes)
+      : Decimal.max(0, parseSafeDecimal(s.volumeCommissionVes).minus(sPmBs));
+    binanceCommissionUsdt = binanceCommissionUsdt.plus(sBinUsdt);
+    binanceCommissionBs = binanceCommissionBs.plus(sBinBs);
+    pagoMovilCommissionUsdt = pagoMovilCommissionUsdt.plus(sPmUsdt);
+    pagoMovilCommissionBs = pagoMovilCommissionBs.plus(sPmBs);
+    summaryPagoMovilBuyCount += s.pagoMovilBuyCount ?? 0;
     netProfitUsdt = netProfitUsdt.plus(parseSafeDecimal(s.netProfitUsdt));
     netProfitBs = netProfitBs.plus(parseSafeDecimal(s.netProfitVes));
 
@@ -505,6 +562,13 @@ export function buildAggregatedSummaryFromClosures(params: {
     grossProfitUsdt: grossProfitUsdt.toFixed(2),
     volumeCommissionUsdt: volumeCommissionUsdt.toFixed(2),
     volumeCommissionVes: formatDecimalMoney(volumeCommissionBs, 2),
+    binanceCommissionUsdt: binanceCommissionUsdt.toFixed(2),
+    binanceCommissionVes: formatDecimalMoney(binanceCommissionBs, 2),
+    pagoMovilCommissionUsdt: pagoMovilCommissionUsdt.toFixed(2),
+    pagoMovilCommissionVes: formatDecimalMoney(pagoMovilCommissionBs, 2),
+    pagoMovilBuyCount: orderTotals
+      ? orderTotals.pagoMovilBuyCount
+      : summaryPagoMovilBuyCount,
     netProfitUsdt: netProfitUsdt.toFixed(2),
     netProfitVes: formatDecimalMoney(netProfitBs, 2),
     isNetProfitNegative: netProfitUsdt.lt(0),
@@ -527,7 +591,7 @@ export function buildAggregatedSummaryFromClosures(params: {
     exemptCapitalVes: formatDecimalMoney(totalBoughtVes, 2),
     currentWacCostVes: activeAvgBuy.toFixed(2),
     availableVaultUsdt: formatDecimalMoney(pendingUsdtDec, 2),
-    totalBinanceFeesUsdt: volumeCommissionUsdt.toFixed(2),
+    totalBinanceFeesUsdt: binanceCommissionUsdt.toFixed(2),
     nextClosingTimeVet: "Cierre Manual",
     lastSyncSecondsAgo: 2,
     workingCapitalUsdt: formatDecimalMoney(totalVolumeUsdt, 2),

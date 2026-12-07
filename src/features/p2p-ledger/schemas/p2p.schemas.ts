@@ -310,11 +310,16 @@ export interface PnlSummaryDto {
   readonly vueltaVolumeUsdt: string;
   readonly pendingDirection: "NONE" | "BUY_BACK" | "SELL_OUT";
   readonly pendingUsdt: string;
-  // Ganancia Bruta, Comisión Insignia y Ganancia Neta Final
+  // Ganancia Bruta, Comisión Total (Binance + Pago Móvil 0.30%) y Ganancia Neta Final
   readonly grossProfitVes: string;
   readonly grossProfitUsdt: string;
   readonly volumeCommissionUsdt: string;
   readonly volumeCommissionVes: string;
+  readonly binanceCommissionUsdt?: string;
+  readonly binanceCommissionVes?: string;
+  readonly pagoMovilCommissionUsdt?: string;
+  readonly pagoMovilCommissionVes?: string;
+  readonly pagoMovilBuyCount?: number;
   readonly netProfitUsdt: string;
   readonly netProfitVes: string;
   readonly isNetProfitNegative: boolean;

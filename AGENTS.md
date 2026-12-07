@@ -42,9 +42,15 @@ Todas las operaciones usan `Decimal.js` (precisión 28, redondeo `ROUND_HALF_UP`
 - **Ganancia Bruta Exacta**:
   - `grossProfitBs = exactBoughtUsdtForAvg * brechaPoints`
   - `grossProfitUsdt = grossProfitBs / activeAvgBuy`
-- **Comisión Real de Binance (restada UNA sola vez)**:
-  - `volumeCommissionUsdt = Σ commissionUsdt` (suma real exacta de las comisiones reportadas por Binance SAPI en cada orden completada `USDT/VES`; elimina desvíos por redondeos a centavos o cambios de insignia).
-  - `volumeCommissionBs = volumeCommissionUsdt * (activeAvgBuy > 0 ? activeAvgBuy : activeAvgSell)`
+- **Comisión Total Operativa (Binance + Pago Móvil BCV `0.30%` desde `01/12/2026` VET)**:
+  - `binanceCommissionUsdt = Σ commissionUsdt` (suma real exacta reportada por Binance SAPI en cada orden completada `USDT/VES`).
+  - `binanceCommissionBs = binanceCommissionUsdt * (activeAvgBuy > 0 ? activeAvgBuy : activeAvgSell)`.
+  - **Comisión Bancaria Pago Móvil (BCV Persona Natural P2P — vigente desde `01/12/2026` VET)**: aplica **únicamente** a órdenes elegibles (`COMPLETED + USDT + VES`) de **COMPRA (`BUY`)** cuyo método de pago sea **exclusivamente `Pago Móvil`** (`isStrictPagoMovilMethod`):
+    - `pagoMovilFeeBs = max(14.00, totalBs * 0.003)` (`0.30%` con piso mínimo BCV de `14.00 Bs.`).
+    - `pagoMovilFeeUsdt = pagoMovilFeeBs / unitPriceVes` (no altera el volumen de USDT recibido en la app de Binance).
+    - En `VENTA (SELL)` y en transferencias mismo banco (`Banesco`, `Provincial`, `Venezuela`, `Mercantil`, `Bancamiga`, `BNC`, etc.) o fechas `< 2026-12-01` es `0`.
+  - `volumeCommissionUsdt = binanceCommissionUsdt + Σ pagoMovilFeeUsdt`
+  - `volumeCommissionBs = binanceCommissionBs + Σ pagoMovilFeeBs`
 - **Ganancia Neta Real Operativa**:
   - `netProfitUsdt = grossProfitUsdt - volumeCommissionUsdt`
   - `netProfitBs = grossProfitBs - volumeCommissionBs`

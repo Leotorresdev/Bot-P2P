@@ -622,7 +622,7 @@ export function ShiftControlPanel({
 
                       <div className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 dark:border-[#2B3139] dark:bg-[#181A20]">
                         <p className="text-[10px] font-bold text-slate-500 dark:text-[#848E9C]">
-                          Comisión Real Binance
+                          Comisión Total
                         </p>
                         <p className="font-mono text-xs font-extrabold tabular-nums text-amber-700 dark:text-[#FCD535]">
                           -{formatUsdtAmount(s.volumeCommissionUsdt)}
@@ -630,6 +630,15 @@ export function ShiftControlPanel({
                         <p className="font-mono text-[10px] tabular-nums text-slate-600 dark:text-[#848E9C]">
                           -{formatVesAmount(s.volumeCommissionVes)}
                         </p>
+                        {s.pagoMovilCommissionUsdt &&
+                          s.pagoMovilCommissionUsdt !== "0.00" && (
+                            <p className="font-mono text-[9px] text-slate-400 dark:text-[#848E9C]">
+                              Bin: -
+                              {s.binanceCommissionUsdt ??
+                                s.totalBinanceFeesUsdt}{" "}
+                              | PM: -{s.pagoMovilCommissionUsdt}
+                            </p>
+                          )}
                       </div>
 
                       <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 dark:border-[#0ECB81]/30 dark:bg-[#0ECB81]/10">

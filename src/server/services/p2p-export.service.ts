@@ -4,7 +4,11 @@ import ExcelJS from "exceljs";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { MERCHANT_BADGE_META } from "@/features/p2p-ledger/schemas/p2p.schemas";
-import { getBinanceAppOrderUsdtDecimal } from "@/lib/format-currency";
+import {
+  calculateOrderPagoMovilFee,
+  formatPayMethodLabel,
+  getBinanceAppOrderUsdtDecimal,
+} from "@/lib/format-currency";
 import {
   evaluateOrderCalculationEligibility,
   formatDecimalMoney,
@@ -227,13 +231,29 @@ export async function buildClosingWorkbookXlsx(
       v2Fmt: '#,##0.00" USDT"',
     },
     {
-      k1: `Menos Comisión Insignia (${badgeMeta.feeLabel})`,
+      k1: `Menos Comisión Total (${badgeMeta.feeLabel} Binance + PM 0.30%)`,
       v1: parseSafeDecimal(s.volumeCommissionUsdt).neg().toNumber(),
       v1Fmt: '#,##0.00" USDT"',
-      k2: "Equivalente Comisión (Bs.)",
+      k2: "Equivalente Comisión Total (Bs.)",
       v2: parseSafeDecimal(s.volumeCommissionVes).neg().toNumber(),
       v2Fmt: '#,##0.00" Bs."',
     },
+    ...(parseSafeDecimal(s.pagoMovilCommissionUsdt).gt(0)
+      ? ([
+          {
+            k1: `  ↳ Comisión Binance (${badgeMeta.feeLabel})`,
+            v1: parseSafeDecimal(
+              s.binanceCommissionUsdt ?? s.totalBinanceFeesUsdt
+            )
+              .neg()
+              .toNumber(),
+            v1Fmt: '#,##0.00" USDT"',
+            k2: `  ↳ Comisión Pago Móvil Compra (0.30% BCV · ${s.pagoMovilCommissionVes ?? "0.00"} Bs.)`,
+            v2: parseSafeDecimal(s.pagoMovilCommissionUsdt).neg().toNumber(),
+            v2Fmt: '#,##0.00" USDT"',
+          },
+        ] satisfies SummaryRowSpec[])
+      : []),
     {
       k1: isMonthReport ? "GANANCIA NETA DEL MES (Σ DÍAS · USDT)" : "GANANCIA NETA REAL FINAL (USDT)",
       v1: parseSafeDecimal(s.netProfitUsdt).toNumber(),
@@ -508,10 +528,12 @@ export async function buildClosingWorkbookXlsx(
     { width: 15 }, // J: Precio (Bs)
     { width: 16 }, // K: Cantidad (USDT)
     { width: 20 }, // L: Total (Bs)
-    { width: 16 }, // M: Comisión Binance
+    { width: 17 }, // M: Comisión Binance (USDT)
+    { width: 18 }, // N: Comisión Pago Móvil 0.30% (USDT)
+    { width: 17 }, // O: Comisión Total Orden (USDT)
   ];
 
-  wsCompleted.mergeCells("A1:M1");
+  wsCompleted.mergeCells("A1:O1");
   const compBanner = wsCompleted.getCell("A1");
   compBanner.value = `ÓRDENES COMPLETADAS USDT/VES INCLUIDAS EN EL CÁLCULO (${eligibleOrders.length} ÓRDENES) — ${report.periodLabel}`;
   compBanner.font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
@@ -537,7 +559,9 @@ export async function buildClosingWorkbookXlsx(
     "Precio (Bs)",
     "Cantidad (USDT)",
     "Total (Bs)",
-    "Comisión Binance (USDT)",
+    "Com. Binance (USDT)",
+    "Com. Pago Móvil 0.30% (USDT)",
+    "Comisión Total (USDT)",
   ];
   compHeaderRow.height = 22;
   compHeaderRow.eachCell((cell) => {
@@ -559,12 +583,15 @@ export async function buildClosingWorkbookXlsx(
   let exactCompBuyUsdt = new Decimal(0);
   let exactCompBuyVes = new Decimal(0);
   let exactCompFeeUsdt = new Decimal(0);
+  let exactCompPmFeeUsdt = new Decimal(0);
 
   for (const order of eligibleOrders) {
     const isBuy = order.tradeType === "BUY";
     const amtDec = getBinanceAppOrderUsdtDecimal(order);
     const totalDec = parseSafeDecimal(order.totalPriceVes);
     const feeDec = parseSafeDecimal(order.commissionUsdt);
+    const pmFeeDec = calculateOrderPagoMovilFee(order).feeUsdt;
+    const totOrderFeeDec = feeDec.plus(pmFeeDec);
 
     if (isBuy) {
       exactCompBuyUsdt = exactCompBuyUsdt.plus(amtDec);
@@ -574,6 +601,7 @@ export async function buildClosingWorkbookXlsx(
       exactCompSellVes = exactCompSellVes.plus(totalDec);
     }
     exactCompFeeUsdt = exactCompFeeUsdt.plus(feeDec);
+    exactCompPmFeeUsdt = exactCompPmFeeUsdt.plus(pmFeeDec);
 
     const row = wsCompleted.getRow(compRowIdx);
     row.values = [
@@ -584,12 +612,14 @@ export async function buildClosingWorkbookXlsx(
       isBuy ? "COMPRA" : "VENTA",
       (order.asset || "USDT").toUpperCase(),
       (order.fiat || "VES").toUpperCase(),
-      order.payMethodName,
+      formatPayMethodLabel(order.payMethodName),
       order.counterPartNickName,
       parseSafeDecimal(order.unitPriceVes).toNumber(),
       amtDec.toNumber(),
       totalDec.toNumber(),
       feeDec.toNumber(),
+      pmFeeDec.toNumber(),
+      totOrderFeeDec.toNumber(),
     ];
     row.height = 19;
 
@@ -604,6 +634,8 @@ export async function buildClosingWorkbookXlsx(
     row.getCell(11).numFmt = "#,##0.00##";
     row.getCell(12).numFmt = "#,##0.00";
     row.getCell(13).numFmt = "#,##0.0000";
+    row.getCell(14).numFmt = "#,##0.0000";
+    row.getCell(15).numFmt = "#,##0.0000";
 
     row.eachCell((cell) => {
       cell.border = {
@@ -627,6 +659,10 @@ export async function buildClosingWorkbookXlsx(
         vesResult: exactCompSellVes.toNumber(),
         feeFormula: `SUMIF(E${firstDataRow}:E${lastDataRow},"VENTA",M${firstDataRow}:M${lastDataRow})`,
         feeResult: undefined as number | undefined,
+        pmFeeFormula: `SUMIF(E${firstDataRow}:E${lastDataRow},"VENTA",N${firstDataRow}:N${lastDataRow})`,
+        pmFeeResult: 0 as number | undefined,
+        totFeeFormula: `SUMIF(E${firstDataRow}:E${lastDataRow},"VENTA",O${firstDataRow}:O${lastDataRow})`,
+        totFeeResult: undefined as number | undefined,
         bg: "FFFFF1F2",
         fg: "FFBE123C",
       },
@@ -638,6 +674,10 @@ export async function buildClosingWorkbookXlsx(
         vesResult: exactCompBuyVes.toNumber(),
         feeFormula: `SUMIF(E${firstDataRow}:E${lastDataRow},"COMPRA",M${firstDataRow}:M${lastDataRow})`,
         feeResult: undefined as number | undefined,
+        pmFeeFormula: `SUMIF(E${firstDataRow}:E${lastDataRow},"COMPRA",N${firstDataRow}:N${lastDataRow})`,
+        pmFeeResult: exactCompPmFeeUsdt.toNumber() as number | undefined,
+        totFeeFormula: `SUMIF(E${firstDataRow}:E${lastDataRow},"COMPRA",O${firstDataRow}:O${lastDataRow})`,
+        totFeeResult: undefined as number | undefined,
         bg: "FFECFDF5",
         fg: "FF047857",
       },
@@ -649,6 +689,10 @@ export async function buildClosingWorkbookXlsx(
         vesResult: exactCompSellVes.plus(exactCompBuyVes).toNumber(),
         feeFormula: `SUM(M${firstDataRow}:M${lastDataRow})`,
         feeResult: exactCompFeeUsdt.toNumber(),
+        pmFeeFormula: `SUM(N${firstDataRow}:N${lastDataRow})`,
+        pmFeeResult: exactCompPmFeeUsdt.toNumber(),
+        totFeeFormula: `SUM(O${firstDataRow}:O${lastDataRow})`,
+        totFeeResult: exactCompFeeUsdt.plus(exactCompPmFeeUsdt).toNumber(),
         bg: "FFF1F5F9",
         fg: "FF0F172A",
       },
@@ -664,14 +708,24 @@ export async function buildClosingWorkbookXlsx(
         t.feeResult !== undefined
           ? { formula: t.feeFormula, result: t.feeResult }
           : { formula: t.feeFormula };
+      r.getCell("N").value =
+        t.pmFeeResult !== undefined
+          ? { formula: t.pmFeeFormula, result: t.pmFeeResult }
+          : { formula: t.pmFeeFormula };
+      r.getCell("O").value =
+        t.totFeeResult !== undefined
+          ? { formula: t.totFeeFormula, result: t.totFeeResult }
+          : { formula: t.totFeeFormula };
       r.height = 22;
 
       r.getCell("A").alignment = { vertical: "middle", horizontal: "right" };
       r.getCell("K").numFmt = "#,##0.00";
       r.getCell("L").numFmt = "#,##0.00";
       r.getCell("M").numFmt = "#,##0.0000";
+      r.getCell("N").numFmt = "#,##0.0000";
+      r.getCell("O").numFmt = "#,##0.0000";
 
-      for (const col of ["A", "K", "L", "M"] as const) {
+      for (const col of ["A", "K", "L", "M", "N", "O"] as const) {
         const cell = r.getCell(col);
         cell.font = { bold: true, size: 10, color: { argb: t.fg } };
         cell.fill = {
@@ -711,9 +765,10 @@ export async function buildClosingWorkbookXlsx(
     { width: 16 }, // M: Cantidad
     { width: 20 }, // N: Total
     { width: 16 }, // O: Comisión Binance
+    { width: 18 }, // P: Com. Pago Móvil 0.30%
   ];
 
-  wsAll.mergeCells("A1:O1");
+  wsAll.mergeCells("A1:P1");
   const allBanner = wsAll.getCell("A1");
   allBanner.value = `ESPEJO CRONOLÓGICO COMPLETO BINANCE P2P (${report.orders.length} ÓRDENES — TODOS LOS ESTADOS Y MONEDAS) — ${report.periodLabel}`;
   allBanner.font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
@@ -742,6 +797,7 @@ export async function buildClosingWorkbookXlsx(
     "Cantidad",
     "Total",
     "Comisión Binance",
+    "Com. Pago Móvil 0.30%",
   ];
   allHeaderRow.height = 22;
   allHeaderRow.eachCell((cell) => {
@@ -780,12 +836,13 @@ export async function buildClosingWorkbookXlsx(
       eligibility.normalizedAsset,
       eligibility.normalizedFiat,
       eligibility.reasonLabel,
-      order.payMethodName,
+      formatPayMethodLabel(order.payMethodName),
       order.counterPartNickName,
       parseSafeDecimal(order.unitPriceVes).toNumber(),
       getBinanceAppOrderUsdtDecimal(order).toNumber(),
       parseSafeDecimal(order.totalPriceVes).toNumber(),
       parseSafeDecimal(order.commissionUsdt).toNumber(),
+      calculateOrderPagoMovilFee(order).feeUsdt.toNumber(),
     ];
     row.height = 19;
 
@@ -827,6 +884,7 @@ export async function buildClosingWorkbookXlsx(
     row.getCell(13).numFmt = "#,##0.00##";
     row.getCell(14).numFmt = "#,##0.00";
     row.getCell(15).numFmt = "#,##0.0000";
+    row.getCell(16).numFmt = "#,##0.0000";
 
     row.eachCell((cell) => {
       cell.border = {
@@ -925,7 +983,7 @@ export async function buildClosingPdfBytes(
       [
         "Ganancia Bruta Vuelta",
         `${s.grossProfitVes} Bs.  (${s.grossProfitUsdt} USDT)`,
-        `Menos Comisión ${badgeMeta.label} (${badgeMeta.feeLabel})`,
+        `Menos Comisión Total (${badgeMeta.feeLabel} + PM 0.30%)`,
         `-${s.volumeCommissionUsdt} USDT  (-${s.volumeCommissionVes} Bs.)`,
       ],
       [
@@ -1061,7 +1119,7 @@ export async function buildClosingPdfBytes(
         `${elig.normalizedAsset}/${elig.normalizedFiat}`,
         o.statusLabel,
         elig.included ? "SÍ" : "NO",
-        o.payMethodName,
+        formatPayMethodLabel(o.payMethodName),
         o.counterPartNickName,
         parseSafeDecimal(o.unitPriceVes)
           .toNumber()
@@ -1124,7 +1182,16 @@ export function buildClosingCsv(report: ClosingReportData): string {
     [sanitizeCsvCell("Prom. Venta vs Compra (Bs)"), sanitizeCsvCell(s.activeAvgSellRateVes), sanitizeCsvCell(s.activeAvgBuyRateVes)].join(","),
     [sanitizeCsvCell("Brecha Efectiva"), sanitizeCsvCell(`${s.brechaPointsVes} pts`)].join(","),
     [sanitizeCsvCell("Ganancia Bruta (Bs / USDT)"), sanitizeCsvCell(`${s.grossProfitVes} Bs.`), sanitizeCsvCell(`${s.grossProfitUsdt} USDT`)].join(","),
-    [sanitizeCsvCell("Comisión Insignia (USDT / Bs)"), sanitizeCsvCell(`-${s.volumeCommissionUsdt} USDT`), sanitizeCsvCell(`-${s.volumeCommissionVes} Bs.`)].join(","),
+    [sanitizeCsvCell("Comisión Total (Binance + Pago Móvil 0.30%)"), sanitizeCsvCell(`-${s.volumeCommissionUsdt} USDT`), sanitizeCsvCell(`-${s.volumeCommissionVes} Bs.`)].join(","),
+    ...(parseSafeDecimal(s.pagoMovilCommissionUsdt).gt(0)
+      ? [
+          [
+            sanitizeCsvCell("Desglose Comisión (Binance / Pago Móvil 0.30%)"),
+            sanitizeCsvCell(`-${s.binanceCommissionUsdt ?? s.totalBinanceFeesUsdt} USDT`),
+            sanitizeCsvCell(`-${s.pagoMovilCommissionUsdt} USDT (-${s.pagoMovilCommissionVes} Bs.)`),
+          ].join(","),
+        ]
+      : []),
     [sanitizeCsvCell("Ganancia Neta Real (USDT / Bs)"), sanitizeCsvCell(`${s.netProfitUsdt} USDT`), sanitizeCsvCell(`${s.netProfitVes} Bs.`)].join(","),
   ];
 
@@ -1194,6 +1261,7 @@ export function buildClosingCsv(report: ClosingReportData): string {
       "Cantidad",
       "Total",
       "Comision_Binance",
+      "Comision_Pago_Movil_USDT",
     ].join(",")
   );
 
@@ -1210,12 +1278,13 @@ export function buildClosingCsv(report: ClosingReportData): string {
         sanitizeCsvCell(elig.normalizedAsset),
         sanitizeCsvCell(elig.normalizedFiat),
         sanitizeCsvCell(elig.reasonLabel),
-        sanitizeCsvCell(o.payMethodName),
+        sanitizeCsvCell(formatPayMethodLabel(o.payMethodName)),
         sanitizeCsvCell(o.counterPartNickName),
         o.unitPriceVes,
         getBinanceAppOrderUsdtDecimal(o).toFixed(2),
         o.totalPriceVes,
         o.commissionUsdt,
+        calculateOrderPagoMovilFee(o).feeUsdt.toFixed(4),
       ].join(",")
     );
   }

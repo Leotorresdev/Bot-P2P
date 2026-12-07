@@ -21,6 +21,7 @@ import type {
   TradeTypeFilter,
 } from "@/features/p2p-ledger/schemas/p2p.schemas";
 import {
+  calculateOrderPagoMovilFee,
   formatBinanceAppOrderUsdt,
   formatDecimalWithCommas,
   formatPayMethodLabel,
@@ -81,6 +82,11 @@ export function CompactOperationsPanel({
         normalizeSearchText(o.statusLabel).includes(q)
     );
   }, [ordersData?.items, searchQuery]);
+
+  const selectedOrderPmFee = React.useMemo(
+    () => (selectedOrder ? calculateOrderPagoMovilFee(selectedOrder) : null),
+    [selectedOrder]
+  );
 
   return (
     <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:border-[#2B3139] dark:bg-[#181A20]">
@@ -407,9 +413,21 @@ export function CompactOperationsPanel({
               <div className="flex justify-between">
                 <span className="text-slate-500 dark:text-[#848E9C]">Comisión Binance (Real):</span>
                 <span className="font-mono font-bold tabular-nums text-amber-600 dark:text-[#FCD535]">
-                  {formatUsdtAmount(selectedOrder.commissionUsdt)}
+                  {formatUsdtAmount(selectedOrder.commissionUsdt, 4)}
                 </span>
               </div>
+
+              {selectedOrderPmFee?.applied && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500 dark:text-[#848E9C]">
+                    Comisión Pago Móvil (0.30% BCV):
+                  </span>
+                  <span className="font-mono font-bold tabular-nums text-violet-700 dark:text-violet-300">
+                    -{formatUsdtAmount(selectedOrderPmFee.feeUsdt.toFixed(4), 4)}{" "}
+                    ({formatVesAmount(selectedOrderPmFee.feeVes.toFixed(2))})
+                  </span>
+                </div>
+              )}
 
               <div className="flex justify-between border-t border-slate-100 pt-2 dark:border-[#2B3139]">
                 <span className="font-bold text-slate-700 dark:text-[#EAECEF]">Monto Total en Bs.:</span>

@@ -538,7 +538,7 @@ export function BentoModulesGrid({
                 : "0.00 Bs."}
             </span>
             <span className="text-[10px] text-slate-400 dark:text-[#848E9C]">
-              Bruta − Com. Binance
+              Bruta − Com. Total
             </span>
           </div>
         </div>
@@ -650,14 +650,14 @@ export function BentoModulesGrid({
           </p>
         </div>
 
-        {/* KPI 4: Comisión Real Binance (sumada de cada orden completada) */}
+        {/* KPI 4: Comisión Total (Binance + Pago Móvil 0.30% en Compras) */}
         <div className="col-span-2 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-[#2B3139] dark:bg-[#181A20] sm:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-[#848E9C]">
-              Comisión Binance {activeBadgeMeta.emoji}
+              Comisión Total {activeBadgeMeta.emoji}
             </span>
             <span className="rounded-full bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amber-800 dark:bg-[#FCD535]/15 dark:text-[#FCD535]">
-              Real por orden
+              Binance + PM 0.30%
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
@@ -679,6 +679,25 @@ export function BentoModulesGrid({
               Solo COMPLETED
             </span>
           </div>
+          {summary &&
+            summary.pagoMovilCommissionUsdt &&
+            summary.pagoMovilCommissionUsdt !== "0.00" && (
+              <p className="mt-1 font-mono text-[10px] text-slate-400 dark:text-[#848E9C]">
+                Bin:{" "}
+                <strong className="text-slate-600 dark:text-[#EAECEF]">
+                  -
+                  {formatDecimalWithCommas(
+                    summary.binanceCommissionUsdt ??
+                      summary.totalBinanceFeesUsdt
+                  )}
+                </strong>{" "}
+                · Pago Móvil:{" "}
+                <strong className="text-violet-700 dark:text-violet-300">
+                  -{formatDecimalWithCommas(summary.pagoMovilCommissionUsdt)}{" "}
+                  USDT
+                </strong>
+              </p>
+            )}
         </div>
 
         {/* KPI 5: Total Vendidos (VENTA - Rojo Binance) */}

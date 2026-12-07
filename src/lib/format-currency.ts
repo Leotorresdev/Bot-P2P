@@ -199,6 +199,7 @@ function resolveSinglePayMethodMeta(rawPart: string): {
   switch (key) {
     case "provincial":
     case "bbva":
+    case "bbvabank":
     case "bbvaprovincial":
     case "bancoprovincial":
       return { label: "Provincial", themeKey: "provincial" };
@@ -456,6 +457,7 @@ export function resolvePayMethodSqlPatterns(bankFilter: string): readonly string
   switch (key) {
     case "provincial":
     case "bbva":
+    case "bbvabank":
     case "bbvaprovincial":
       return ["Provincial", "BBVA"];
     case "venezuela":
@@ -469,5 +471,131 @@ export function resolvePayMethodSqlPatterns(bankFilter: string): readonly string
       return ["BNC"];
     default:
       return [trimmed];
+  }
+}
+
+/** Inicio de vigencia de la comisión bancaria de Pago Móvil: 01/12/2026 00:00:00 VET (-4:00 UTC) */
+export const PAGO_MOVIL_FEE_EFFECTIVE_DATE_ISO = "2026-12-01";
+export const PAGO_MOVIL_FEE_EFFECTIVE_START_MS = Date.UTC(2026, 11, 1, 4, 0, 0, 0);
+export const PAGO_MOVIL_FEE_RATE = new Decimal("0.003"); // 0.30% BCV P2P
+export const PAGO_MOVIL_MIN_FEE_VES = new Decimal("14"); // Piso mínimo BCV: Bs. 14.00
+
+/**
+ * Verifica que el método de pago de la orden sea EXCLUSIVAMENTE Pago Móvil
+ * (descarta otros bancos o cadenas mixtas como "Banesco,PagoMovil").
+ */
+export function isStrictPagoMovilMethod(
+  rawPayMethod: string | undefined | null
+): boolean {
+  const raw = String(rawPayMethod ?? "").trim();
+  if (!raw) return false;
+  const parts = raw
+    .split(/[,|/]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return false;
+  return parts.every(
+    (part) => resolveSinglePayMethodMeta(part).themeKey === "pagomovil"
+  );
+}
+
+function isOrderOnOrAfterPagoMovilEffectiveDate(order: {
+  readonly dateIsoVet?: string | null;
+  readonly createTimeMs?: number | null;
+  readonly timeVetLabel?: string | null;
+}): boolean {
+  if (
+    typeof order.dateIsoVet === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(order.dateIsoVet.trim())
+  ) {
+    return order.dateIsoVet.trim() >= PAGO_MOVIL_FEE_EFFECTIVE_DATE_ISO;
+  }
+
+  if (
+    typeof order.createTimeMs === "number" &&
+    Number.isFinite(order.createTimeMs) &&
+    order.createTimeMs > 0
+  ) {
+    return order.createTimeMs >= PAGO_MOVIL_FEE_EFFECTIVE_START_MS;
+  }
+
+  if (typeof order.timeVetLabel === "string") {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(order.timeVetLabel.trim());
+    if (m) {
+      const iso = `${m[3]}-${m[2]}-${m[1]}`;
+      return iso >= PAGO_MOVIL_FEE_EFFECTIVE_DATE_ISO;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Calcula la comisión bancaria venezolana de Pago Móvil P2P regulada por el BCV:
+ * - Solo aplica desde el `01/12/2026` (VET) en adelante.
+ * - Solo aplica a órdenes `COMPLETED` del par `USDT/VES` en dirección `BUY` (COMPRA)
+ *   cuyo método de pago sea exclusivamente `Pago Móvil`.
+ * - Tarifa BCV Persona Natural P2P: `max(14.00 Bs., totalBs × 0.30%)`, convertida a USDT
+ *   usando la tasa exacta `unitPriceVes` de la misma orden.
+ */
+export function calculateOrderPagoMovilFee(order: {
+  readonly tradeType: "BUY" | "SELL";
+  readonly orderStatus?: string | null;
+  readonly statusCategory?: OrderStatusCategory | null;
+  readonly asset?: string | null;
+  readonly fiat?: string | null;
+  readonly payMethodName?: string | null;
+  readonly amountUsdt: string | number | undefined | null;
+  readonly unitPriceVes: string | number | undefined | null;
+  readonly totalPriceVes?: string | number | undefined | null;
+  readonly dateIsoVet?: string | null;
+  readonly createTimeMs?: number | null;
+  readonly timeVetLabel?: string | null;
+}): {
+  readonly applied: boolean;
+  readonly feeVes: Decimal;
+  readonly feeUsdt: Decimal;
+} {
+  const zero = { applied: false, feeVes: new Decimal(0), feeUsdt: new Decimal(0) };
+
+  if (order.tradeType !== "BUY") return zero;
+  if (!isStrictPagoMovilMethod(order.payMethodName)) return zero;
+  if (!isOrderOnOrAfterPagoMovilEffectiveDate(order)) return zero;
+
+  const assetUpper = String(order.asset ?? "USDT").trim().toUpperCase();
+  const fiatUpper = String(order.fiat ?? "VES").trim().toUpperCase();
+  if (assetUpper !== "USDT" || fiatUpper !== "VES") return zero;
+
+  if (order.statusCategory && order.statusCategory !== "COMPLETED") {
+    return zero;
+  }
+  if (order.orderStatus) {
+    const rawStatus = order.orderStatus.trim().toUpperCase();
+    if (rawStatus !== "COMPLETED" && rawStatus !== "4") {
+      return zero;
+    }
+  }
+
+  try {
+    const amtRaw = new Decimal(sanitizeDecimalString(order.amountUsdt));
+    const price = new Decimal(sanitizeDecimalString(order.unitPriceVes));
+    const parsedTotal = new Decimal(sanitizeDecimalString(order.totalPriceVes));
+    const totalBs = parsedTotal.gt(0) ? parsedTotal : amtRaw.mul(price);
+
+    if (totalBs.lte(0) || price.lte(0)) return zero;
+
+    const feeVes = Decimal.max(
+      PAGO_MOVIL_MIN_FEE_VES,
+      totalBs.mul(PAGO_MOVIL_FEE_RATE)
+    );
+    const feeUsdt = feeVes.div(price);
+
+    return {
+      applied: true,
+      feeVes,
+      feeUsdt,
+    };
+  } catch {
+    return zero;
   }
 }
