@@ -112,6 +112,53 @@ export async function createUser(
   return normalized;
 }
 
+export async function updateUserPassword(
+  userId: string,
+  passwordHash: string,
+  passwordSalt: string
+): Promise<boolean> {
+  let updatedInSupabase = false;
+
+  try {
+    const { data, error } = await supabase
+      .from("p2p_users")
+      .update({
+        password_hash: passwordHash,
+        password_salt: passwordSalt,
+      })
+      .eq("id", userId)
+      .select("id")
+      .maybeSingle();
+
+    if (!error && data) {
+      updatedInSupabase = true;
+    }
+  } catch {
+    // Fallback a bóveda local
+  }
+
+  let updatedInLocal = false;
+  const db = readLocalDb();
+  const nextUsers = db.users.map((u) => {
+    if (u.id === userId) {
+      updatedInLocal = true;
+      return {
+        ...u,
+        passwordHash,
+        passwordSalt,
+      };
+    }
+    return u;
+  });
+
+  if (updatedInLocal) {
+    db.users = nextUsers;
+    writeLocalDb(db);
+  }
+
+  return updatedInSupabase || updatedInLocal;
+}
+
 export async function getAllUserIds(): Promise<readonly string[]> {
   const ids = new Set<string>();
   const db = readLocalDb();

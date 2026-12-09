@@ -16,6 +16,7 @@ import {
   GetSummaryQuerySchema,
   LoginCredentialsSchema,
   RegisterUserSchema,
+  ResetPasswordSchema,
   SaveBinanceVaultBodySchema,
   UpdateMerchantBadgeSchema,
   UpdateTaxConfigSchema,
@@ -207,7 +208,8 @@ baseApp.use("*", async (c, next) => {
       const isAuthLifecycleEndpoint =
         reqPath === "/api/p2p/logout" ||
         reqPath === "/api/p2p/login-vault" ||
-        reqPath === "/api/p2p/register";
+        reqPath === "/api/p2p/register" ||
+        reqPath === "/api/p2p/reset-password";
 
       if (!isAuthLifecycleEndpoint && shouldRenewSessionToken(verifiedPayload)) {
         const refreshedToken = createSignedSessionToken({
@@ -418,6 +420,95 @@ export const routes = baseApp
         {
           message: "Sesión iniciada con éxito.",
           data: responseData,
+        },
+        200
+      );
+    }
+  )
+  .post(
+    "/p2p/reset-password",
+    zValidator("json", ResetPasswordSchema),
+    async (c) => {
+      const clientIp =
+        c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "127.0.0.1";
+      const now = Date.now();
+      const bruteRecord = loginBruteForceStore.get(clientIp);
+
+      if (bruteRecord && now < bruteRecord.resetAt) {
+        if (bruteRecord.attempts >= 10) {
+          return c.json(
+            {
+              error:
+                "Demasiados intentos fallidos. Por seguridad espera 60 segundos.",
+            },
+            429
+          );
+        }
+        bruteRecord.attempts += 1;
+      } else {
+        loginBruteForceStore.set(clientIp, {
+          attempts: 1,
+          resetAt: now + 60_000,
+        });
+      }
+
+      const payload = c.req.valid("json");
+      const userRecord = await SupabaseVaultRepository.findUserByEmail(
+        payload.email
+      );
+
+      if (!userRecord || !userRecord.totpSecret) {
+        return c.json(
+          {
+            error:
+              "Correo electrónico o código de Google Authenticator incorrecto.",
+          },
+          401
+        );
+      }
+
+      const isTotpValid = verifyTotpCode(
+        userRecord.totpSecret,
+        payload.totpCode
+      );
+
+      if (!isTotpValid) {
+        return c.json(
+          {
+            error:
+              "Correo electrónico o código de Google Authenticator incorrecto.",
+          },
+          401
+        );
+      }
+
+      const { passwordHash, passwordSalt } = hashPassword(payload.newPassword);
+      const updated = await SupabaseVaultRepository.updateUserPassword(
+        userRecord.id,
+        passwordHash,
+        passwordSalt
+      );
+
+      if (!updated) {
+        return c.json(
+          {
+            error:
+              "No fue posible actualizar la contraseña en este momento. Intenta nuevamente.",
+          },
+          500
+        );
+      }
+
+      loginBruteForceStore.delete(clientIp);
+
+      return c.json(
+        {
+          message:
+            "Contraseña actualizada con éxito. Ya puedes iniciar sesión con tu nueva contraseña.",
+          data: {
+            success: true,
+            email: userRecord.email,
+          },
         },
         200
       );

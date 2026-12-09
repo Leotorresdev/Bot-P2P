@@ -190,6 +190,35 @@ export const LoginCredentialsSchema = z.object({
 });
 export type LoginCredentialsInput = z.infer<typeof LoginCredentialsSchema>;
 
+export const ResetPasswordSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .email("Ingresa un correo electrónico válido")
+      .max(120),
+    totpCode: z
+      .string()
+      .trim()
+      .regex(
+        /^\d{6}$/,
+        "Completa los 6 dígitos del código de Google Authenticator"
+      ),
+    newPassword: z
+      .string()
+      .min(10, "La nueva contraseña requiere mínimo 10 caracteres")
+      .max(128),
+    confirmNewPassword: z
+      .string()
+      .min(10, "Confirma tu nueva contraseña")
+      .max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: "Las contraseñas no coinciden",
+    path: ["confirmNewPassword"],
+  });
+export type ResetPasswordInput = z.infer<typeof ResetPasswordSchema>;
+
 export interface LoginVaultResponseDto {
   readonly sessionId: string;
   readonly role: UserRoleType;

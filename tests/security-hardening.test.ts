@@ -6,6 +6,7 @@ import {
   isAuthorizedCronRequest,
   verifySessionTokenEdge,
 } from "@/server/security/security-policy";
+import { ResetPasswordSchema } from "@/features/p2p-ledger/schemas/p2p.schemas";
 
 function signTokenNode(
   payload: Record<string, unknown>,
@@ -103,4 +104,38 @@ test("isAuthorizedCronRequest protege /api/p2p/cron-daily-close con CRON_SECRET"
   assert.equal(isAuthorizedCronRequest("Bearer incorrecto", cronSecret), false);
   assert.equal(isAuthorizedCronRequest(`Bearer ${cronSecret}`, undefined), false);
   assert.equal(isAuthorizedCronRequest(`Bearer ${cronSecret}`, cronSecret), true);
+});
+
+test("ResetPasswordSchema exige correo válido, 2FA de 6 dígitos y confirmación coincidente", () => {
+  const valid = ResetPasswordSchema.safeParse({
+    email: "operador@p2pdesk.com",
+    totpCode: "123456",
+    newPassword: "NuevaClaveSegura2026!",
+    confirmNewPassword: "NuevaClaveSegura2026!",
+  });
+  assert.equal(valid.success, true);
+
+  const mismatch = ResetPasswordSchema.safeParse({
+    email: "operador@p2pdesk.com",
+    totpCode: "123456",
+    newPassword: "NuevaClaveSegura2026!",
+    confirmNewPassword: "OtraClaveDiferente2026!",
+  });
+  assert.equal(mismatch.success, false);
+
+  const badTotp = ResetPasswordSchema.safeParse({
+    email: "operador@p2pdesk.com",
+    totpCode: "12ab56",
+    newPassword: "NuevaClaveSegura2026!",
+    confirmNewPassword: "NuevaClaveSegura2026!",
+  });
+  assert.equal(badTotp.success, false);
+
+  const shortPassword = ResetPasswordSchema.safeParse({
+    email: "operador@p2pdesk.com",
+    totpCode: "123456",
+    newPassword: "corta",
+    confirmNewPassword: "corta",
+  });
+  assert.equal(shortPassword.success, false);
 });

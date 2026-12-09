@@ -51,6 +51,18 @@ export class SupabaseVaultRepository {
     return usersCredentialsRepo.createUser(record);
   }
 
+  public static updateUserPassword(
+    userId: string,
+    passwordHash: string,
+    passwordSalt: string
+  ): Promise<boolean> {
+    return usersCredentialsRepo.updateUserPassword(
+      userId,
+      passwordHash,
+      passwordSalt
+    );
+  }
+
   public static getAllUserIds(): Promise<readonly string[]> {
     return usersCredentialsRepo.getAllUserIds();
   }
